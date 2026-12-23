@@ -2784,7 +2784,7 @@ window.QC_ACCESS_CFG = { endpoint: 'https://laowen-access.d1-manmanlai.workers.d
   }
 
   function render() {
-    var el = document.getElementById('ownerMain'); if (!el) return;
+    var el = document.getElementById('ownerMain') || document.getElementById('page-access'); if (!el) return;
     if (!state.unlocked) { el.innerHTML = ''; return; }
     var html = '';
     if (state.error) html += notice(state.error, 'red');
