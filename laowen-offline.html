@@ -2739,6 +2739,10 @@ window.QC_ACCESS_CFG = { endpoint: 'https://laowen-access.d1-manmanlai.workers.d
 
   claimFromHash();
 
+  // 公开页打开时静默上报一次（DOMContentLoaded 后；不阻塞、不重试、不弹任何提示）
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { reportHit(); });
+  else reportHit();
+
   window.QCAccessCloud = {
     enabled: true, endpoint: EP, codeLength: CFG.codeLength || 6,
     reportHit: reportHit, unlock: unlock, fetchAndDecrypt: fetchAndDecrypt, loadCache: loadCache,
@@ -2850,9 +2854,11 @@ window.QC_ACCESS_CFG = { endpoint: 'https://laowen-access.d1-manmanlai.workers.d
   }
   async function submitCode(code) {
     state.lastError = '';
-    if (!CF.hasKey()) { state.lastError = '此设备未保存主账号私钥'; return false; }
-    try { await CF.unlock(code); state.unlocked = true; state.error = ''; return true; }
+    try { await CF.unlock(code); }
     catch (e) { state.lastError = (e && e.message) || '解锁失败'; return false; }
+    // 暗号正确但本机没有主账号私钥（例如在别人的设备上）：仍然无法解密，按失败处理且不暴露原因。
+    if (!CF.hasKey()) { state.lastError = '数字暗号不对'; try { await CF.logout(); } catch (e) {} return false; }
+    state.unlocked = true; state.error = ''; return true;
   }
   window.QCAccessUI = { enter: enter, render: render, refresh: sync, state: state, submitCode: submitCode, lastError: function () { return state.lastError || ''; } };
 })();
