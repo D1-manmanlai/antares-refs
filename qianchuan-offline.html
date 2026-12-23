@@ -2624,6 +2624,241 @@ window.QC_DATA = {"bootstrap":{"platform":"web","reviewItems":[{"name":"口播/�
 
 </script>
 <script>
+/* 老文 · 加密访问记录配置（公开；只有边缘函数地址和暗号长度，不含私钥或暗号） */
+window.QC_ACCESS_CFG = { endpoint: 'https://laowen-access.d1-manmanlai.workers.dev', codeLength: 6 };
+
+</script>
+<script>
+/* 老文 · 加密访问记录（页面端核心，公开可见；不含任何私钥或暗号明文）
+ * 公开页：加载后静默上报一次「有人打开了页面」到边缘函数；边缘函数用主账号公钥加密后入库。
+ * 主账号设备：通过一次性认领链接（#owner=...）把私钥存进本机浏览器 localStorage；之后用隐藏手势 + 数字暗号换取会话，在本机解密查看。
+ */
+(function () {
+  'use strict';
+  var CFG = window.QC_ACCESS_CFG || null;
+  if (!CFG || !CFG.endpoint) return;
+  var EP = String(CFG.endpoint).replace(/\/$/, '');
+  var TOKEN_KEY = 'qc_cloud_access_token';
+  var CACHE_KEY = 'qc_cloud_access_cache';
+  var KEY_STORAGE = 'qc_owner_private_key';
+  var cache = { records: [], syncedAt: 0 };
+
+  function lsGet(k, d) { try { var v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }
+  function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  function lsDel(k) { try { localStorage.removeItem(k); } catch (e) {} }
+
+  function b64uToBytes(s) { s = String(s).replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; var bin = atob(s); var out = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i); return out; }
+  function b64uFromString(s) { s = String(s).replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; return JSON.parse(atob(s)); }
+  var encoder = new TextEncoder(); var decoder = new TextDecoder();
+
+  // 一次性认领：URL #owner=<base64url(private JWK)>，只在本机保存私钥，然后立刻抹掉地址栏里的 hash（不发送到任何服务器）。
+  function claimFromHash() {
+    try {
+      var h = String(location.hash || '');
+      var m = /[#&]owner=([A-Za-z0-9_\-\.]+)/.exec(h);
+      if (!m) return false;
+      var jwk = b64uFromString(m[1]);
+      if (!jwk || jwk.kty !== 'EC' || jwk.crv !== 'P-256' || !jwk.d || !jwk.x || !jwk.y) return false;
+      var clean = { kty: 'EC', crv: 'P-256', x: jwk.x, y: jwk.y, d: jwk.d, ext: true };
+      lsSet(KEY_STORAGE, clean);
+      try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+      return true;
+    } catch (e) { return false; }
+  }
+  function hasKey() { var k = lsGet(KEY_STORAGE, null); return !!(k && k.kty === 'EC' && k.d); }
+  function forgetKey() { lsDel(KEY_STORAGE); }
+
+  async function loadPrivateKey() {
+    var jwk = lsGet(KEY_STORAGE, null);
+    if (!jwk) return null;
+    try { return await crypto.subtle.importKey('jwk', jwk, { name: 'ECDH', namedCurve: 'P-256' }, false, ['deriveBits']); } catch (e) { return null; }
+  }
+
+  async function decryptRecord(env, privKey) {
+    if (!env || !env.epk || !env.iv || !env.ct) throw new Error('bad envelope');
+    var ephPub = await crypto.subtle.importKey('jwk', { kty: 'EC', crv: 'P-256', x: env.epk.x, y: env.epk.y, ext: true }, { name: 'ECDH', namedCurve: 'P-256' }, false, []);
+    var bits = await crypto.subtle.deriveBits({ name: 'ECDH', public: ephPub }, privKey, 256);
+    var hk = await crypto.subtle.importKey('raw', bits, 'HKDF', false, ['deriveKey']);
+    var aes = await crypto.subtle.deriveKey({ name: 'HKDF', hash: 'SHA-256', salt: encoder.encode('laowen-access-v1'), info: encoder.encode('record') }, hk, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+    var clear = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64uToBytes(env.iv) }, aes, b64uToBytes(env.ct));
+    return JSON.parse(decoder.decode(clear));
+  }
+
+  async function cf(method, path, body, token) {
+    var headers = { 'Content-Type': 'application/json' };
+    var tk = token || lsGet(TOKEN_KEY, '');
+    if (tk) headers['Authorization'] = 'Bearer ' + tk;
+    var res;
+    try { res = await fetch(EP + path, { method: method, headers: headers, body: body === undefined ? undefined : JSON.stringify(body) }); }
+    catch (e) { var err = new Error('访问记录服务暂不可达'); err.code = 'network'; throw err; }
+    var text = ''; try { text = await res.text(); } catch (e) {}
+    var data = {}; try { data = text ? JSON.parse(text) : {}; } catch (e) { data = {}; }
+    if (!res.ok || data.ok === false) {
+      var map = { wrong: '数字暗号不对', locked: '试错太多，请稍后再试', forbidden: '登录已过期，请重新输入数字暗号' };
+      var e2 = new Error(map[data.error] || ('访问记录请求失败（' + res.status + '）'));
+      e2.status = res.status; e2.code = data.error || 'http';
+      throw e2;
+    }
+    return data;
+  }
+
+  // 公开页打开时上报一次（file:// 本地双击打开时不上报，保持离线版完全零网络）
+  var hitSent = false;
+  async function reportHit() {
+    if (hitSent) return; hitSent = true;
+    if (!/^https?:$/.test(location.protocol)) return; // file: 或内嵌预览不联网
+    if (lsGet('qc_access_owner_optout', false) === true) return;
+    try { await cf('POST', '/v1/hit', { p: location.pathname || '/', r: document.referrer || '' }, ''); } catch (e) {}
+  }
+
+  async function unlock(code) {
+    var data = await cf('POST', '/v1/unlock', { code: String(code || '') }, '');
+    if (data && data.token) lsSet(TOKEN_KEY, data.token);
+    if (data && data.codeLength) CFG.codeLength = data.codeLength;
+    return data;
+  }
+  async function fetchAndDecrypt() {
+    var data = await cf('GET', '/v1/visits', undefined, '');
+    var priv = await loadPrivateKey();
+    if (!priv) throw new Error('当前设备还没有主账号私钥');
+    var out = [];
+    for (var i = 0; i < (data.records || []).length; i++) {
+      var r = data.records[i];
+      try { var plain = await decryptRecord(r.e, priv); plain._id = r.k; out.push(plain); } catch (e) {}
+    }
+    out.sort(function (a, b) { return (b.t || 0) - (a.t || 0); });
+    cache.records = out; cache.syncedAt = Date.now();
+    lsSet(CACHE_KEY, { records: out, syncedAt: cache.syncedAt });
+    return out;
+  }
+  function loadCache() { var c = lsGet(CACHE_KEY, null); if (c && Array.isArray(c.records)) { cache.records = c.records; cache.syncedAt = c.syncedAt || 0; } return cache; }
+  async function clearRemote(ids) { if (ids && ids.length) return cf('POST', '/v1/remove', { ids: ids }); return cf('POST', '/v1/clear', {}); }
+  async function changeCode(current, next) { return cf('POST', '/v1/code', { current: String(current || ''), next: String(next || '') }, ''); }
+  async function logout() { try { await cf('POST', '/v1/logout', {}, ''); } catch (e) {} lsDel(TOKEN_KEY); }
+  function hasToken() { return !!lsGet(TOKEN_KEY, ''); }
+
+  claimFromHash();
+
+  window.QCAccessCloud = {
+    enabled: true, endpoint: EP, codeLength: CFG.codeLength || 6,
+    reportHit: reportHit, unlock: unlock, fetchAndDecrypt: fetchAndDecrypt, loadCache: loadCache,
+    clearRemote: clearRemote, changeCode: changeCode, logout: logout, hasKey: hasKey, hasToken: hasToken, forgetKey: forgetKey,
+    cached: function () { return cache; },
+  };
+})();
+
+</script>
+<script>
+/* 老文 · 访问记录后台（仅主账号：含私钥的本地文件 / 本地服务才加载本脚本）
+ * 数据流：加密记录（密文）从 Worker 拉取 → 在本机用私钥解密 → 页面按 IP 聚合展示。
+ * 公开页面不含私钥，也永远不会调用这里的解锁逻辑。
+ */
+(function () {
+  'use strict';
+  var CF = window.QCAccessCloud;
+  if (!CF || !CF.enabled) return;
+  var state = { unlocked: false, loading: false, error: '', showAll: false, names: {}, showCodeForm: false, lastError: '' };
+  function $(s, root) { return (root || document).querySelector(s); }
+  function $$(s, root) { return Array.from((root || document).querySelectorAll(s)); }
+  function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); }
+  function pad(n) { return String(n).padStart(2, '0'); }
+  function fmtClock(ms) { var d = new Date(Number(ms) || 0); return pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds()); }
+  function fmtDate(ms) { var d = new Date(Number(ms) || 0); return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + fmtClock(ms); }
+  function fmtAgo(ms) { var s = Math.max(0, Math.round((Date.now() - Number(ms || 0)) / 1000)); if (s < 60) return s + ' 秒前'; if (s < 3600) return Math.floor(s / 60) + ' 分钟前'; if (s < 86400) return Math.floor(s / 3600) + ' 小时前'; return Math.floor(s / 86400) + ' 天前'; }
+  function deviceKind(ua) { var s = String(ua || ''); if (/iPad/i.test(s)) return 'iPad'; if (/iPhone/i.test(s)) return 'iPhone'; if (/Android/i.test(s)) return 'Android'; if (/Macintosh|Mac OS X/i.test(s)) return 'Mac'; if (/Windows/i.test(s)) return 'Windows'; if (!s) return '未知设备'; return '其他设备'; }
+  function browserKind(ua) { var s = String(ua || ''); if (/Edg\//i.test(s)) return 'Edge'; if (/CriOS|Chrome\//i.test(s)) return 'Chrome'; if (/FxiOS|Firefox\//i.test(s)) return 'Firefox'; if (/Safari\//i.test(s)) return 'Safari'; return ''; }
+  function pill(t, tone) { return '<span class="pill ' + (tone || '') + '">' + esc(t) + '</span>'; }
+  function notice(t, tone) { return '<div class="notice ' + (tone || 'blue') + '">' + esc(t) + '</div>'; }
+  function toast(msg) { var el = document.getElementById('toast'); if (!el) return; el.textContent = msg; el.classList.add('show'); setTimeout(function () { el.classList.remove('show'); }, 2100); }
+
+  function payload() {
+    var c = CF.cached(); var recs = (c.records || []).slice(); var map = {}; var order = [];
+    recs.forEach(function (r) {
+      var ip = r.ip || '未知';
+      if (!map[ip]) { map[ip] = { ip: ip, firstSeen: r.t, lastSeen: r.t, hits: 0, userAgent: r.ua || '', country: r.c || '', region: r.rg || '', city: r.ct || '', org: r.org || '', lastPath: r.p || '/', ids: [] }; order.push(ip); }
+      var v = map[ip]; v.firstSeen = Math.min(v.firstSeen, r.t); v.lastSeen = Math.max(v.lastSeen, r.t); v.hits++; v.userAgent = r.ua || v.userAgent; v.lastPath = r.p || v.lastPath; v.country = r.c || v.country; v.region = r.rg || v.region; v.city = r.ct || v.city; v.org = r.org || v.org; v.ids.push(r._id);
+    });
+    var visits = order.map(function (ip) { return map[ip]; }).sort(function (a, b) { return b.lastSeen - a.lastSeen; });
+    var entries = recs.map(function (r) { return { at: r.t, ip: r.ip || '未知', path: r.p || '/', ref: r.r || '' }; }).sort(function (a, b) { return b.at - a.at; });
+    return { visits: visits, entries: entries, syncedAt: c.syncedAt || 0 };
+  }
+
+  function render() {
+    var el = document.getElementById('ownerMain'); if (!el) return;
+    if (!state.unlocked) { el.innerHTML = ''; return; }
+    var html = '';
+    if (state.error) html += notice(state.error, 'red');
+    if (state.loading) html += '<div class="card"><div class="row"><span class="spinner"></span><span class="muted">正在同步并解密访问记录…</span></div></div>';
+    var p = payload(); var visits = p.visits; var entries = p.entries;
+    var today = new Date(); today.setHours(0, 0, 0, 0); var todayMs = today.getTime();
+    var todayVisits = visits.filter(function (v) { return v.lastSeen >= todayMs; }).length;
+    html += '<div class="card"><div class="row"><div class="grow"><div class="card-title" style="margin-bottom:2px">' + pill('主账号', 'green') + ' ' + pill('本机已解密', 'blue') + '</div><div class="hint-line">记录以密文保存在云端；这里是本机私钥解密后的结果。最近同步：' + (p.syncedAt ? esc(fmtDate(p.syncedAt)) + '（' + esc(fmtAgo(p.syncedAt)) + '）' : '尚未同步') + '</div></div><div class="row"><button class="btn small" id="accessRefreshBtn" type="button">刷新</button><button class="btn small" id="accessCodeToggle" type="button">修改数字暗号</button><button class="btn small" id="accessLockBtn" type="button">锁定</button><button class="btn small danger" id="accessClearBtn" type="button">清空记录</button></div></div>';
+    if (state.showCodeForm) html += '<div class="inset-item" style="margin-top:10px"><div class="row"><div class="field grow" style="max-width:200px"><label for="accessCurCode">当前数字暗号</label><input type="password" id="accessCurCode" inputmode="numeric" autocomplete="off"></div><div class="field grow" style="max-width:200px"><label for="accessNewCode">新暗号（4–22 位数字）</label><input type="password" id="accessNewCode" inputmode="numeric" autocomplete="off"></div><button class="btn primary small" id="accessCodeSave" type="button">保存新暗号</button></div><div class="hint-line" style="margin-top:6px">修改后其他设备需重新输入新暗号；本机保持登录。</div></div>';
+    html += '</div>';
+    html += '<div class="grid3" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">' + [[todayVisits, '今天来访设备', 'blue'], [visits.length, '累计来访设备', 'green'], [entries.length, '访问次数', 'purple']].map(function (x) { return '<div class="card tight"><div class="hint-line">' + esc(x[1]) + '</div><div style="font-size:26px;font-weight:900;line-height:1.25" class="tone-' + x[2] + '">' + esc(x[0]) + '</div></div>'; }).join('') + '</div>';
+    html += '<div class="card"><div class="card-title">来访设备 <span class="sub">按 IP 聚合，最近访问在前</span></div>';
+    if (!visits.length) html += '<div class="empty-line">还没有访问记录。让 iPad、电脑或其它网络的朋友打开一次公开页面，再点「刷新」。</div>';
+    else {
+      html += '<div class="stack" style="gap:8px">';
+      visits.forEach(function (v) {
+        var loc = [v.country, v.region, v.city].filter(Boolean).join(' · '); var name = state.names[v.ip] || '';
+        html += '<div class="inset-item access-visit" data-ip="' + esc(v.ip) + '"><div class="row"><div class="grow"><div class="row" style="gap:6px;margin-bottom:2px"><span class="mono access-ip" style="font-weight:800;font-size:20px">' + esc(v.ip) + '</span>' + pill(name ? name : deviceKind(v.userAgent), name ? 'purple' : 'amber') + (loc ? pill(loc, 'blue') : '') + '</div><div class="hint-line">' + esc(deviceKind(v.userAgent)) + (browserKind(v.userAgent) ? ' · ' + esc(browserKind(v.userAgent)) : '') + ' · 首次 ' + esc(fmtDate(v.firstSeen)) + ' · 最近 ' + esc(fmtDate(v.lastSeen)) + '（' + esc(fmtAgo(v.lastSeen)) + '）· 共 ' + esc(v.hits) + ' 次打开' + (v.org ? ' · ' + esc(v.org) : '') + '</div></div><div class="row"><button class="btn mini access-rename" data-ip="' + esc(v.ip) + '" type="button">标记设备</button><button class="btn mini danger access-remove" data-ip="' + esc(v.ip) + '" type="button">移除</button></div></div></div>';
+      });
+      html += '</div>';
+    }
+    html += '</div>';
+    var shown = state.showAll ? entries : entries.slice(0, 15);
+    html += '<div class="card"><div class="card-title">最近访问明细 <span class="sub">' + entries.length + ' 次（同一 IP 90 秒内重复打开已合并）</span><span class="spacer"></span>' + (entries.length > 15 ? '<button class="btn mini" id="accessShowAll" type="button">' + (state.showAll ? '只看最近 15 条' : '展开全部') + '</button>' : '') + '</div>';
+    if (!shown.length) html += '<div class="empty-line">暂无访问明细。</div>';
+    else html += '<div class="stack" style="gap:4px">' + shown.map(function (e) { return '<div class="row access-entry" style="gap:8px;padding:6px 8px;border-radius:8px;background:#EDF1F7"><span class="mono tiny" style="width:86px;flex:0 0 auto;color:var(--muted)">' + esc(fmtDate(e.at)) + '</span><span class="mono small" style="width:128px;flex:0 0 auto;font-weight:700">' + esc(e.ip) + '</span><span class="small grow wrap-any">打开网页版' + (e.ref ? ' · 来自 ' + esc(e.ref) : '') + '</span><span class="pill green">200</span></div>'; }).join('') + '</div>';
+    html += '</div>';
+    html += '<details class="disc quiet"><summary><span class="sum-title">隐私与边界</span></summary><div class="disc-body"><ul class="plain-list"><li class="bullet">IP 来自 Cloudflare 边缘节点的真实连接地址（CF-Connecting-IP），不是浏览器上报，也不采用可伪造的 X-Forwarded-For。</li><li class="bullet">只记录「打开页面」：时间、IP、设备/浏览器类型、来源页面、网络运营商/地区（若 Cloudflare 提供）。不上传文本、提示词、视频或任何输入内容。</li><li class="bullet">记录在 Cloudflare 只以主账号公钥加密后的密文存在；私钥只在本机这个后台里。最多保留 30 天、最多 400 条。</li><li class="bullet">同一 Wi-Fi 内的设备会显示内网 IP；异地访问经 NAT 后显示的是出口 IP。广告拦截器或纯机器人可能不触发记录。</li><li class="bullet">数字暗号只用于换取会话，真正防止看到记录的是加密私钥；请不要把解锁后的后台借给他人使用。</li></ul></div></details>';
+    el.innerHTML = '<div class="stack">' + html + '</div>';
+    bind();
+  }
+  function bind() {
+    var btn = $('#accessRefreshBtn'); if (btn) btn.addEventListener('click', function () { sync(); });
+    var clr = $('#accessClearBtn'); if (clr) clr.addEventListener('click', async function () {
+      if (!confirm('清空全部云端访问记录？删除后无法恢复。')) return;
+      try { await CF.clearRemote(); CF.cached().records = []; window.localStorage.removeItem('qc_cloud_access_cache'); toast('已清空'); await sync(); } catch (e) { toast(e.message || '清空失败'); }
+    });
+    var lock = $('#accessLockBtn'); if (lock) lock.addEventListener('click', async function () { await CF.logout(); state.unlocked = false; state.error = ''; try { window.localStorage.removeItem('qc_cloud_access_cache'); window.localStorage.removeItem('qc_access_unlocked'); window.localStorage.removeItem('qc_tab'); } catch (e) {} render(); if (typeof window.__QC_AFTER_LOGOUT__ === 'function') window.__QC_AFTER_LOGOUT__(); });
+    var ct = $('#accessCodeToggle'); if (ct) ct.addEventListener('click', function () { state.showCodeForm = !state.showCodeForm; render(); });
+    var cs = $('#accessCodeSave'); if (cs) cs.addEventListener('click', async function () {
+      var cur = ($('#accessCurCode') || {}).value || ''; var nxt = ($('#accessNewCode') || {}).value || '';
+      if (!/^[0-9]{4,12}$/.test(nxt)) { state.error = '新暗号请用 4–12 位数字'; render(); return; }
+      try { var d = await CF.changeCode(cur, nxt); if (d && d.token) window.localStorage.setItem('qc_cloud_access_token', JSON.stringify(d.token)); CF.codeLength = d.codeLength; state.showCodeForm = false; state.error = ''; toast('数字暗号已修改'); render(); }
+      catch (e) { state.error = (e && e.message) || '修改失败'; render(); }
+    });
+    $$('.access-rename').forEach(function (b) { b.addEventListener('click', function () { var ip = b.dataset.ip; var cur = state.names[ip] || ''; var name = prompt('给这台设备起个备注名（只保存在本机）', cur); if (name == null) return; state.names[ip] = String(name).slice(0, 24); try { window.localStorage.setItem('qc_access_names', JSON.stringify(state.names)); } catch (e) {} render(); }); });
+    $$('.access-remove').forEach(function (b) { b.addEventListener('click', async function () { var ip = b.dataset.ip; if (!confirm('移除 ' + ip + ' 的全部访问记录？')) return; var ids = (payload().visits.find(function (v) { return v.ip === ip; }) || { ids: [] }).ids; try { await CF.clearRemote(ids); await sync(); toast('已移除 ' + ip); } catch (e) { toast(e.message || '移除失败'); } }); });
+    var all = $('#accessShowAll'); if (all) all.addEventListener('click', function () { state.showAll = !state.showAll; render(); });
+  }
+  async function sync() {
+    if (!state.unlocked) return;
+    state.loading = true; state.error = ''; render();
+    try { await CF.fetchAndDecrypt(); }
+    catch (e) { if (e && e.code === 'forbidden') { state.unlocked = false; state.error = '登录已过期，请重新输入数字暗号'; } else state.error = (e && e.message) || '同步失败'; }
+    state.loading = false; render();
+  }
+  async function enter() {
+    try { state.names = JSON.parse(window.localStorage.getItem('qc_access_names') || '{}') || {}; } catch (e) { state.names = {}; }
+    CF.loadCache();
+    let remembered = false; try { remembered = JSON.parse(window.localStorage.getItem('qc_access_unlocked') || 'false') === true; } catch (e) {}
+    if (remembered && CF.hasKey() && CF.hasToken()) { state.unlocked = true; state.loading = true; render(); sync(); }
+    else { state.unlocked = false; state.error = ''; render(); }
+  }
+  async function submitCode(code) {
+    state.lastError = '';
+    if (!CF.hasKey()) { state.lastError = '此设备未保存主账号私钥'; return false; }
+    try { await CF.unlock(code); state.unlocked = true; state.error = ''; return true; }
+    catch (e) { state.lastError = (e && e.message) || '解锁失败'; return false; }
+  }
+  window.QCAccessUI = { enter: enter, render: render, refresh: sync, state: state, submitCode: submitCode, lastError: function () { return state.lastError || ''; } };
+})();
+
+</script>
+<script>
 /* 老文 · 网页版前端
  * 纯本地工具：所有模型/规则都在同源服务端或浏览器内完成，不调用在线模型。
  * 页面顺序：拍前检测 / 改稿 / 敏感词库 / 发布自查 / 低分也能爆？ / 后台复盘 / 版本对比 / 反推提示词 / 文案诊断 / 提示词诊断
@@ -2817,9 +3052,14 @@ window.QC_DATA = {"bootstrap":{"platform":"web","reviewItems":[{"name":"口播/�
     try {
       BOOT = await api('/api/bootstrap');
       await refreshAccessStatus();
-      // 之前通过暗号解锁过、且服务端仍认定是主账号（本机，或带着有效会话 Cookie 的 iPad）才保持解锁；
-      // 换设备/换浏览器/会话过期后必须重新输入暗号。
-      if (recall('access_unlocked', false) && accessState.status && accessState.status.isOwner) accessState.unlocked = true;
+      if (cloudAccess()) {
+        // 云端加密版：只有保存了主账号私钥的本机浏览器，且输入过正确数字暗号，才保持解锁；换设备/清缓存后要重新认领。
+        accessState.unlocked = recall('access_unlocked', false) === true && window.QCAccessCloud.hasKey();
+      } else {
+        // 之前通过暗号解锁过、且服务端仍认定是主账号（本机，或带着有效会话 Cookie 的 iPad）才保持解锁；
+        // 换设备/换浏览器/会话过期后必须重新输入暗号。
+        if (recall('access_unlocked', false) && accessState.status && accessState.status.isOwner) accessState.unlocked = true;
+      }
       if (!brief || !recall('brief', null)) brief = defaultBrief();
       if (Array.isArray(BOOT.reviewItems)) {
         const ids = new Set(BOOT.reviewItems.map((x) => x.id));
@@ -3950,11 +4190,14 @@ window.QC_DATA = {"bootstrap":{"platform":"web","reviewItems":[{"name":"口播/�
     const m = { '/': '打开首页', '/index.html': '打开首页', '/app.js': '加载页面脚本', '/style.css': '加载页面样式', '/api/bootstrap': '加载基础数据', '/api/analyze/start': '上传并开始分析', '/api/analyze/status': '查询分析进度', '/api/rewrite/plan': '生成改稿/反推', '/api/access/status': '查询主账号身份', '/api/access/login': '主账号登录', '/api/access/visits': '查看访问记录', '/api/access/clear': '清空访问记录', '/api/access/logout': '退出主账号', '/api/access/pin': '修改主账号密码', '/api/access/rename': '标记设备' };
     return m[path] || (String(path || '').startsWith('/api/') ? '调用接口 ' + path : '加载 ' + path);
   }
+  const cloudAccess = () => !!(window.QCAccessCloud && window.QCAccessCloud.enabled && window.QCAccessUI);
   async function refreshAccessStatus() {
+    if (cloudAccess()) { accessState.status = { isOwner: false, isLocal: false, cloud: true }; return accessState.status; }
     try { accessState.status = await api('/api/access/status'); } catch (e) { accessState.status = null; }
     return accessState.status;
   }
   async function enterAccess() {
+    if (cloudAccess()) { await window.QCAccessUI.enter(); return; }
     accessState.error = ''; accessState.loginError = '';
     if (!accessState.status) await refreshAccessStatus();
     renderAccess();
@@ -3964,6 +4207,12 @@ window.QC_DATA = {"bootstrap":{"platform":"web","reviewItems":[{"name":"口播/�
   // 通过后解锁导航里的「访问记录」并进入；没通过时前端什么都不显示、什么都不变。
   // 提交暗号：只问服务端 /api/access/unlock，成功才打开；失败静默（不弹窗、不提示具体原因，避免暴露入口）。
   async function submitAccessCode(code) {
+    if (cloudAccess()) {
+      const ok = await window.QCAccessUI.submitCode(code);
+      if (!ok) return false;
+      accessState.unlocked = true; remember('access_unlocked', true); remember('tab', 'access');
+      renderTabs(); switchTab('access', true); return true;
+    }
     accessState.busy = true;
     let r = null;
     try { r = await api('/api/access/unlock', { method: 'POST', body: { code }, allowError: true }); } catch (e) { r = null; }
@@ -3990,7 +4239,7 @@ window.QC_DATA = {"bootstrap":{"platform":"web","reviewItems":[{"name":"口播/�
       submitAccessCode(code);
     }
   }
-  function accessCodeLen() { const n = Number((accessState.status || {}).codeLength || 0); return (n >= 4 && n <= 12) ? n : 6; }
+  function accessCodeLen() { const n = Number((cloudAccess() ? window.QCAccessCloud.codeLength : 0) || (accessState.status || {}).codeLength || 0); return (n >= 4 && n <= 12) ? n : 6; }
   // 全局键盘/数字小键盘监听：只对「不在输入框里、没有弹窗」的按键计数，避免打扰正常打字。
   function installAccessKeys() {
     if (installAccessKeys.installed) return; installAccessKeys.installed = true;
@@ -4039,7 +4288,7 @@ window.QC_DATA = {"bootstrap":{"platform":"web","reviewItems":[{"name":"口播/�
       if (buf.length >= len) {
         const code = buf; buf = ''; paint();
         const ok = await submitAccessCode(code);
-        if (ok) closeOwnerPad(); else { msg.textContent = '不对，再试一次'; paint(); }
+        if (ok) closeOwnerPad(); else { const le = cloudAccess() ? (window.QCAccessUI.lastError() || '') : ''; msg.textContent = le && le !== '数字暗号不对' ? le : '不对，再试一次'; paint(); }
       }
     });
   }
@@ -4051,6 +4300,7 @@ window.QC_DATA = {"bootstrap":{"platform":"web","reviewItems":[{"name":"口播/�
     accessState.loading = false; renderAccess();
   }
   function renderAccess() {
+    if (cloudAccess()) { window.QCAccessUI.render(); return; }
     const el = $('#page-access'); if (!el) return;
     const st = accessState.status;
     let html = sectionHeader('访问记录', '看谁访问了这台 Mac 上的网页版。只有主账号能看；访客只能使用分析功能，看不到这里。');
@@ -4155,6 +4405,7 @@ window.QC_DATA = {"bootstrap":{"platform":"web","reviewItems":[{"name":"口播/�
     window.addEventListener('drop', (ev) => { if (!hasFiles(ev)) return; ev.preventDefault(); dragDepth = 0; overlay.classList.remove('show'); const f = ev.dataTransfer.files && ev.dataTransfer.files[0]; if (f) { switchTab('detect', false); uploadVideo(f, false); } });
   }
   // 轮询期间如果服务不可用，错误会在 pollJob 里提示。
+  window.__QC_AFTER_LOGOUT__ = () => { accessState.status = null; accessState.log = null; accessState.unlocked = false; forget('access_unlocked'); forget('tab'); renderTabs(); switchTab('detect', false); toast('已退出主账号'); };
   document.addEventListener('DOMContentLoaded', () => { bindGlobalFiles(); });
   if (/debug=1/.test(location.search)) window.__QC__ = { S, get brief() { return brief; }, get checked() { return checked; }, get reviewed() { return reviewed; }, get backend() { return backend; }, get rewriteState() { return rewriteState; }, get reverseState() { return reverseState; }, get copyState() { return copyState; }, get promptDocState() { return promptDocState; }, get versionsState() { return versionsState; }, get backendState() { return backendState; }, get webState() { return webState; }, get termState() { return termState; }, get accessState() { return accessState; }, submitAccessCode, openOwnerPad, onEnterTab, renderDetect, renderReverse, renderRewrite, renderPublish, renderCopyDoc, drawCopyRewrite, fetchCopyRewrite, renderPromptDoc, renderBackend, renderVersions, syncOptimizerInput, runOptimizer, runOptimizerDiag, runPromptAudit, runCopyAnalyze, triggerRewritePlan, optimizerPayload, ensureReversePlan, currentPlanRequest, briefPayload, manualScoreInfo, saveVersion, loadVersions, enterVersions, enterAccess, loadAccessLog };
   boot();
