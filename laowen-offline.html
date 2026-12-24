@@ -493,11 +493,8 @@ table.tbl td.nowrap, table.tbl th.nowrap { white-space: nowrap; }
   <main id="main">
     <section class="page" id="page-detect" data-tab="detect"></section>
     <section class="page" id="page-rewrite" data-tab="rewrite"></section>
-    <section class="page" id="page-terms" data-tab="terms"></section>
     <section class="page" id="page-publish" data-tab="publish"></section>
     <section class="page" id="page-boost" data-tab="boost"></section>
-    <section class="page" id="page-backend" data-tab="backend"></section>
-    <section class="page" id="page-versions" data-tab="versions"></section>
     <section class="page" id="page-reverse" data-tab="reverse"></section>
     <section class="page" id="page-copydoc" data-tab="copydoc"></section>
     <section class="page" id="page-promptdoc" data-tab="promptdoc"></section>
@@ -3358,7 +3355,7 @@ window.QC_ACCESS_CFG = { endpoint: 'https://laowen-access.d1-manmanlai.workers.d
 <script>
 /* 老文 · 网页版前端
  * 纯本地工具：所有模型/规则都在同源服务端或浏览器内完成，不调用在线模型。
- * 页面顺序：拍前检测 / 改稿 / 敏感词库 / 发布自查 / 低分也能爆？ / 后台复盘 / 版本对比 / 反推提示词 / 文案诊断 / 提示词诊断
+ * 页面顺序：拍前检测 / 改稿 / 发布自查 / 低分也能爆？ / 反推提示词 / 文案诊断 / 提示词诊断
  */
 (function () {
   'use strict';
@@ -3418,8 +3415,8 @@ window.QC_ACCESS_CFG = { endpoint: 'https://laowen-access.d1-manmanlai.workers.d
   // 全局状态
   // ---------------------------------------------------------------------------
   const TABS = [
-    ['detect', '拍前检测'], ['rewrite', '改稿'], ['terms', '敏感词库'], ['publish', '发布自查'], ['boost', '低分也能爆？'],
-    ['backend', '后台复盘'], ['versions', '版本对比'], ['reverse', '反推提示词'], ['copydoc', '文案诊断'], ['promptdoc', '提示词诊断']
+    ['detect', '拍前检测'], ['rewrite', '改稿'], ['publish', '发布自查'], ['boost', '低分也能爆？'],
+    ['reverse', '反推提示词'], ['copydoc', '文案诊断'], ['promptdoc', '提示词诊断']
   ];
   const OWNER_TAB = ['access', '访问记录'];
   // 访问记录是隐藏入口：不出现在导航里，只有输入正确的暗号数字（或在 Mac 本机用暗号）才会打开。
@@ -3428,7 +3425,7 @@ window.QC_ACCESS_CFG = { endpoint: 'https://laowen-access.d1-manmanlai.workers.d
   let accessBuf = '';
   let accessBufTimer = 0;
 
-  // 公开导航只有 10 个功能标签；访问记录不在这里。解锁后才追加到导航最右。
+  // 公开导航只有 7 个功能标签；访问记录不在这里。解锁后才追加到导航最右。
   function currentTabs() { return accessState.unlocked ? TABS.concat([OWNER_TAB]) : TABS.slice(); }
   const DIRECTIONS = [
     ['soft', '软弹舒适'], ['breathable', '透气干爽'], ['antiSlip', '防滑抓地'], ['warm', '保暖抗寒'], ['lightweight', '轻便省力'],
@@ -3456,7 +3453,6 @@ window.QC_ACCESS_CFG = { endpoint: 'https://laowen-access.d1-manmanlai.workers.d
   let brief = recall('brief', null);
   let checked = recall('checked', {});
   let reviewed = recall('reviewed', []);
-  let backend = recall('backend', {});
 
   function defaultBrief() {
     const base = (BOOT && BOOT.defaultBrief) || {};
@@ -3466,10 +3462,7 @@ window.QC_ACCESS_CFG = { endpoint: 'https://laowen-access.d1-manmanlai.workers.d
   const BRIEF_FIELDS = [
     ['category', '品类'], ['productName', '商品名'], ['price', '到手价 / 优惠（真实才填）'], ['liveRoom', '直播间承接'], ['targetAudience', '核心人群'], ['topSellingPoint', '主卖点'], ['launchMonth', '投放月份（1–12）'], ['proof', '可举证信任状（没有就留空）'], ['goal', '投放目标']
   ];
-  const termState = { q: '', group: '全部' };
   const openCheck = new Set(['A']);
-  const backendState = { result: null, loading: false, timer: 0, versionName: '' };
-  const versionsState = { list: [], a: '', b: '' };
   const reverseState = { plan: null, draft: null, baseDraft: null, promptZh: '', editedZh: '', editedDirty: false, optimizer: null, optimizerInput: null, direction: null, fact: '', factConfirmed: false, targetSeconds: 0, diag: null, optError: '', diagError: '', showDirection: false, showFact: false, customDialogue: false, planDirty: false, savedWhole: '', reportKey: '' };
   const copyState = { analysis: null, rewrite: null, selectedDirection: null, fact: '', hookIndex: 0, draft: '', draftEdited: false, loading: false, rewriteLoading: false, error: '', draftFor: '' };
   const promptDocState = { result: null, edited: '', editedDirty: false, direction: null, error: '', loading: false };
@@ -3531,11 +3524,8 @@ window.QC_ACCESS_CFG = { endpoint: 'https://laowen-access.d1-manmanlai.workers.d
   function onEnterTab(id) {
     if (id === 'detect') renderDetect();
     else if (id === 'rewrite') enterRewrite();
-    else if (id === 'terms') renderTerms();
     else if (id === 'publish') renderPublish();
     else if (id === 'boost') renderBoost();
-    else if (id === 'backend') renderBackend();
-    else if (id === 'versions') enterVersions();
     else if (id === 'reverse') enterReverse();
     else if (id === 'copydoc') renderCopyDoc();
     else if (id === 'promptdoc') renderPromptDoc();
@@ -3661,7 +3651,7 @@ window.QC_ACCESS_CFG = { endpoint: 'https://laowen-access.d1-manmanlai.workers.d
     html += `<div class="card"><div class="card-title">声音与停顿</div><div class="grid2" style="gap:6px">${[['平均音量', round1(au.mean_db) + ' dB'], ['峰值', round1(au.peak_db) + ' dB'], ['静音占比', round1(num(au.silence_ratio) * 100) + '%'], ['最长停顿', round1(au.max_gap) + ' 秒']].map(([k, vv]) => `<div class="inset-item"><div class="tiny muted">${k}</div><div style="font-weight:800;font-size:13px">${vv}</div></div>`).join('')}</div>${(a.audio_notes || []).length ? `<ul class="plain-list" style="margin-top:8px">${a.audio_notes.map((n) => bullet(n, /削波|触顶|过载/.test(n) ? 'amber' : '')).join('')}</ul>` : ''}<div class="hint-line" style="margin-top:6px">${r.asr ? '转写引擎：' + esc(r.asr) + '。' : ''}转写只识别实际说话内容，可能有同音错字，请点击人工复核里的「口播/字幕可读」。</div></div>`;
     // sensitivity summary
     const risks = a.risks || [];
-    html += `<div class="card"><div class="card-title">口播敏感词扫描 ${risks.length ? pill(`${risks.length} 处需核对`, risks.some((x) => x.level === '高') ? 'red' : 'amber') : pill('未发现明显风险', 'green')}</div>${risks.length ? `<ul class="plain-list">${risks.slice(0, 5).map((x) => bullet(`${x.term}（${x.category} · ${x.level}）：${x.advice}`, 'amber')).join('')}</ul><div class="hint-line" style="margin-top:6px">完整术语见「敏感词库」。</div>` : empty('规则没有扫到明显的绝对化、医疗功效或导流词；「最」类极限词、平台审核以实际口播/字幕/画面为准。')}</div>`;
+    html += `<div class="card"><div class="card-title">口播敏感词扫描 ${risks.length ? pill(`${risks.length} 处需核对`, risks.some((x) => x.level === '高') ? 'red' : 'amber') : pill('未发现明显风险', 'green')}</div>${risks.length ? `<ul class="plain-list">${risks.slice(0, 5).map((x) => bullet(`${x.term}（${x.category} · ${x.level}）：${x.advice}`, 'amber')).join('')}</ul><div class="hint-line" style="margin-top:6px">以上表达建议在发布前改掉；平台审核以实际口播、字幕和画面为准。</div>` : empty('规则没有扫到明显的绝对化、医疗功效或导流词；「最」类极限词、平台审核以实际口播/字幕/画面为准。')}</div>`;
     html += `</div>`;
 
     // BGM
@@ -3743,7 +3733,7 @@ window.QC_ACCESS_CFG = { endpoint: 'https://laowen-access.d1-manmanlai.workers.d
   }
   function uploadVideo(file, fromReverse = false) {
     if (!file) return;
-    if (isOfflineStatic()) { S.loadError = '离线版不能分析新视频：视频转写与画面/声音检测需要 Mac 本机引擎。你仍可使用文案诊断、提示词诊断、后台复盘、敏感词库等功能，或查看内置示例报告。'; if (activeTab === 'detect') renderDetect(); else toast(S.loadError); return; }
+    if (isOfflineStatic()) { S.loadError = '离线版不能分析新视频：视频转写与画面/声音检测需要 Mac 本机引擎。你仍可使用拍前检测、改稿、发布自查、文案诊断、提示词诊断等功能，或查看内置示例报告。'; if (activeTab === 'detect') renderDetect(); else toast(S.loadError); return; }
     const allowed = /\.(mp4|mov|m4v|mp3|m4a|wav)$/i;
     if (!allowed.test(file.name)) { S.loadError = '只支持 MP4 / MOV / M4V 视频（也支持 MP3 / M4A / WAV 音频）'; if (activeTab === 'detect') renderDetect(); else toast(S.loadError); return; }
     if (file.size > 600 * 1024 * 1024) { S.loadError = '文件超过 600 MB 上限，请压缩或裁剪后再试。'; if (activeTab === 'detect') renderDetect(); else toast(S.loadError); return; }
@@ -3912,33 +3902,6 @@ window.QC_ACCESS_CFG = { endpoint: 'https://laowen-access.d1-manmanlai.workers.d
   function deepClone(o) { return JSON.parse(JSON.stringify(o)); }
 
   // ---------------------------------------------------------------------------
-  // 敏感词库
-  // ---------------------------------------------------------------------------
-  function levelTone(level) { return /高危/.test(level) ? 'red' : /中/.test(level) ? 'amber' : 'green'; }
-  function renderTerms() {
-    const el = $('#page-terms'); if (!BOOT) { el.innerHTML = ''; return; }
-    const q = termState.q.trim().toLowerCase();
-    const groups = BOOT.termGroups || ['全部'];
-    const rows = (BOOT.terms || []).filter((t) => (termState.group === '全部' || t.group === termState.group) && (!q || [t.bad, t.why, t.good, t.group, t.level].join(' ').toLowerCase().includes(q)));
-    let html = sectionHeader('敏感词库', '千川/巨量类短视频常见风险表达：不是平台官方完整词表，最终以平台审核和法规为准。');
-    html += `<div class="card"><div class="row between" style="margin-bottom:9px"><div class="searchbox grow" style="max-width:none"><input type="search" id="termSearch" placeholder="搜词，如：第一、最低、显高、微信…" value="${esc(termState.q)}"></div><span class="pill">${rows.length} 条</span></div><div class="chips">${groups.map((g) => `<button type="button" class="chip ${termState.group === g ? 'active' : ''}" data-term-group="${esc(g)}">${esc(g)}</button>`).join('')}</div></div>`;
-    html += `<div class="card" style="padding:0;overflow:hidden"><div class="term-row head"><div>别这样说</div><div>为什么有风险</div><div>改成这样说</div><div>级别</div></div>${rows.map((t) => `<div class="term-row"><div class="bad">${esc(t.bad)}</div><div class="why">${esc(t.why)}</div><div class="good">${esc(t.good)}</div><div class="level-cell">${pill(t.level, levelTone(t.level))}</div></div>`).join('') || `<div class="empty-line" style="padding:18px">没有匹配的词，换个关键词或分组试试。</div>`}</div>`;
-    html += details('女鞋类目注意与规则边界', `<ul class="plain-list">${[
-      ['绝对化用语', '《广告法》第九条禁止使用“国家级”“最高级”“最佳”等用语；没有依据的“第一/顶级/天花板”同样高风险。'],
-      ['效果数值', '“显高 5 厘米”“显脚小一整码”属于可验证的效果承诺，需真实同条件实测；没有依据就改成主观体验并标注个人感受。'],
-      ['医疗功效', '普通鞋不是医疗器械，不得宣称治疗脚痛、矫正腿型/足弓、防崴脚、促进血液循环或骨科推荐。'],
-      ['安全与材质', '“绝对防滑”“永不滑”属于安全保证；防滑等级、防水/透气等性能需有检测依据或真实实测，不能编造。'],
-      ['价格与营销', '“全网最低/骨折价/最后 10 单/明天涨价”等需真实可核对；价格、库存、赠品活动必须与商品页和直播间一致。'],
-      ['站内动作', '只引导小黄车/直播间等站内路径；不要诱导加微信、私信、评论区口令或站外交易。'],
-      ['不要用谐音拆字规避', '把“最好”写成“最hao”“zui好”、用拼音/表情/符号替换敏感词，可能被认定为恶意规避审核，反而加重处罚。'],
-      ['BGM 与素材', '热门 BGM 不等于可商用；投放前确认授权范围。搬运、拼接他人原创视频与未授权影视/动漫素材有版权风险。']
-    ].map(([t, d]) => `<div class="inset-item"><b style="font-size:12px">${esc(t)}</b><div class="gap-fix" style="margin-top:3px">${esc(d)}</div></div>`).join('')}<div class="hint-line">本库是运营自查清单，不构成法律意见；规则随平台与类目变化，投放前以最新官方规则和类目资质要求为准。</div></ul>`, { quiet: true });
-    el.innerHTML = `<div class="stack">${html}</div>`;
-    const search = $('#termSearch'); if (search) search.addEventListener('input', debounce(() => { termState.q = search.value; renderTerms(); const s = $('#termSearch'); if (s) { s.focus(); s.setSelectionRange(s.value.length, s.value.length); } }, 160));
-    $$('[data-term-group]').forEach((b) => b.addEventListener('click', () => { termState.group = b.dataset.termGroup; renderTerms(); }));
-  }
-
-  // ---------------------------------------------------------------------------
   // 发布自查
   // ---------------------------------------------------------------------------
   function renderPublish() {
@@ -3948,7 +3911,7 @@ window.QC_ACCESS_CFG = { endpoint: 'https://laowen-access.d1-manmanlai.workers.d
     const band = manualBandText(info);
     const tone = !info.complete ? 'blue' : toneForScore(info.score);
     let html = sectionHeader('发布自查', '按千川爆款框架逐项自评，哪些命中、哪些只做到一半、哪些没做，一眼看清。');
-    html += `<div class="card"><div class="row"><div class="score-badge big bg-${tone}"><span class="num tone-${tone}">${info.complete || info.answered ? round1(info.score) : '—'}</span><span class="side"><span class="den">/ 100</span><span class="band tone-${tone}">${esc(band)}</span></span></div><div class="grow"><div class="hint-line">共 ${info.total} 项 · 已评 ${info.answered} 项${info.partials ? ` · 其中部分命中 ${info.partials} 项` : ''}。命中 5 分 / 部分 2.5 分 / 未命中 0 分；待确认不计分。</div><div class="hint-line" style="margin-top:4px">自评同时计入「拍前检测」的人工分与版本对比；在 iPad 上也会保存在本浏览器。</div></div><button class="btn small" id="publishReset" type="button">重置</button></div></div>`;
+    html += `<div class="card"><div class="row"><div class="score-badge big bg-${tone}"><span class="num tone-${tone}">${info.complete || info.answered ? round1(info.score) : '—'}</span><span class="side"><span class="den">/ 100</span><span class="band tone-${tone}">${esc(band)}</span></span></div><div class="grow"><div class="hint-line">共 ${info.total} 项 · 已评 ${info.answered} 项${info.partials ? ` · 其中部分命中 ${info.partials} 项` : ''}。命中 5 分 / 部分 2.5 分 / 未命中 0 分；待确认不计分。</div><div class="hint-line" style="margin-top:4px">自评同时计入「拍前检测」的人工分；在 iPad 上也会保存在本浏览器。</div></div><button class="btn small" id="publishReset" type="button">重置</button></div></div>`;
     html += `<div class="check-grid">${groups.map((g) => {
       const total = g.maxScore || 1; const items = g.items || [];
       const earned = items.reduce((s, it) => s + (STATUS_SCORE[checked[it.id]] || 0), 0);
@@ -3978,7 +3941,7 @@ window.QC_ACCESS_CFG = { endpoint: 'https://laowen-access.d1-manmanlai.workers.d
     html += `<div class="card"><div class="row"><div class="grow"><div class="card-title">先记住这句话</div><div style="font-size:13.5px;line-height:1.75;font-weight:600">${esc(l.core || '')}</div></div>${score != null ? `<div class="score-badge sm bg-${toneForScore(score)}"><span class="num tone-${toneForScore(score)}">${score}</span><span class="side"><span class="den">当前结构分</span><span class="band tone-${toneForScore(score)}">${esc(S.report.audit.band || '')}</span></span></div>` : ''}</div><div class="hint-line" style="margin-top:8px">判断能否持续放大，要看后台真实数据：同一商品、同一投放目标、同一时间窗口下对比才有效。</div></div>`;
     html += `<div class="card"><div class="card-title">五个真实信号 <span class="sub">千川后台/罗盘里能看到的结果指标</span></div><div class="signal-grid">${[['3 秒完播', '开头留得住人吗'], ['点击率 CTR', '素材有没有吸引力'], ['下单转化率', '素材和商品承接得住吗'], ['ROI / 支付 ROI', '花出去的钱赚不赚得回来'], ['千次曝光成交 GMV', '每千次曝光带来多少成交']].map(([k, v]) => `<div class="signal"><div>${k}</div><div class="tiny muted" style="font-weight:400;margin-top:2px">${v}</div></div>`).join('')}</div></div>`;
     const decisions = l.decisions || [];
-    html += details(`用后台数据判断低分素材（${decisions.length} 种组合）`, `<div class="table-wrap"><table class="tbl"><thead><tr><th>后台信号</th><th>说明什么</th><th>下一步</th></tr></thead><tbody>${decisions.map((d) => `<tr><td class="nowrap"><span class="pill ${toneColorToBar(d.tone) || 'blue'}">${esc(d.signal)}</span></td><td>${esc(d.meaning)}</td><td><b>${esc(d.action)}</b></td></tr>`).join('')}</tbody></table></div>${(l.conditions || []).length ? `<div class="section-label" style="margin-top:10px">低分素材更容易跑出来的条件</div><div class="cond-grid">${l.conditions.map((c) => `<div class="cond"><span>✓</span><span>${esc(c)}</span></div>`).join('')}</div>` : ''}<div class="hint-line" style="margin-top:8px">后台数据请到「后台复盘」手动输入曝光、消耗、点击、3 秒完播、订单、GMV 等，组件会给出漏斗和诊断。</div>`, { open: false });
+    html += details(`用后台数据判断低分素材（${decisions.length} 种组合）`, `<div class="table-wrap"><table class="tbl"><thead><tr><th>后台信号</th><th>说明什么</th><th>下一步</th></tr></thead><tbody>${decisions.map((d) => `<tr><td class="nowrap"><span class="pill ${toneColorToBar(d.tone) || 'blue'}">${esc(d.signal)}</span></td><td>${esc(d.meaning)}</td><td><b>${esc(d.action)}</b></td></tr>`).join('')}</tbody></table></div>${(l.conditions || []).length ? `<div class="section-label" style="margin-top:10px">低分素材更容易跑出来的条件</div><div class="cond-grid">${l.conditions.map((c) => `<div class="cond"><span>✓</span><span>${esc(c)}</span></div>`).join('')}</div>` : ''}<div class="hint-line" style="margin-top:8px">对照千川/罗盘后台的曝光、消耗、点击、3 秒完播、订单、GMV 等真实指标，判断是结构短板还是其它因素兜住了。</div>`, { open: false });
     const reasons = l.reasons || [];
     html += details(`为什么低分也可能爆（${reasons.length} 个原因）`, `<div class="reason-grid">${reasons.map((rr) => { const t = toneColorToBar(rr.color) || 'blue'; return `<div class="reason"><div class="ic bg-${t} tone-${t}">!</div><div><b>${esc(rr.title)}</b><span>${esc(rr.detail)}</span></div></div>`; }).join('')}</div>`, { quiet: true });
     if ((l.casePoints || []).length) html += details('结合当前示例视频看', `<div class="stack" style="gap:7px">${l.casePoints.map((c, i) => `<div class="inset-item"><div class="row"><span class="upper-num bg-blue tone-blue">${i + 1}</span><span class="gap-text grow">${esc(c)}</span></div></div>`).join('')}</div>${(l.redFlags || []).length ? `<div class="section-label" style="margin-top:10px">这些「爆」不能学</div><ul class="plain-list">${l.redFlags.map((f) => bullet(f, 'red')).join('')}</ul>` : ''}`, { quiet: true });
@@ -3991,132 +3954,6 @@ window.QC_ACCESS_CFG = { endpoint: 'https://laowen-access.d1-manmanlai.workers.d
     ].map(([t, d]) => `<div><b style="font-size:12.5px">${esc(t)}</b><div class="gap-fix">${esc(d)}</div></div>`).join('')}<div class="hint-line">本页是公开爆款方法论的整理与运营推理，不是巨量千川官方规则；后台指标定义、归因窗口与口径以你的账户后台为准。</div></ul>`, { quiet: true });
     el.innerHTML = `<div class="stack">${html}</div>`;
   }
-
-  // ---------------------------------------------------------------------------
-  // 后台复盘
-  // ---------------------------------------------------------------------------
-  function renderBackend() {
-    const el = $('#page-backend'); if (!BOOT) return;
-    const fields = BOOT.backendFields || [];
-    let html = sectionHeader('后台复盘', '把千川/罗盘里的真实数据填进来，换算漏斗、找卡点、保存版本做 A/B。');
-    html += `<div class="card"><div class="card-title">投后数据 <span class="sub">少填几项也能分析；CTR/CVR/ROI/客单价留空会自动按其它项估算</span></div><div class="metric-grid">${fields.map((f) => `<div class="metric"><label for="metric_${f.key}">${esc(f.label)}</label><input type="number" inputmode="decimal" step="any" data-metric="${f.key}" id="metric_${f.key}" value="${esc(backend[f.key] || '')}" placeholder="—"></div>`).join('')}</div><div class="row" style="margin-top:9px"><button class="btn small" id="backendClear" type="button">清空数据</button><span class="hint-line">输入后自动分析；数据只保存在本浏览器。</span></div></div>`;
-    html += `<div id="backendResult"></div>`;
-    html += `<div class="card"><div class="card-title">保存为版本 <span class="sub">把当前结构分、人工分、投后数据放到同一张对比表</span></div><div class="row"><div class="grow">${input('versionName', backendState.versionName, '', '版本名，如：原版 / 补 CTA 版 / 冬季版')}</div><button class="btn primary" id="versionSave" type="button">保存当前版本</button><button class="btn" id="goVersions" type="button">去版本对比</button></div><div class="hint-line" style="margin-top:7px">保存内容：视频名、规则分、人工自评（完成时）、五组结构分、证据完整度、消耗/CTR/转化/GMV/ROI，以及商品名、投放月份与复核进度。版本库只存在这台 Mac 上。</div></div>`;
-    el.innerHTML = `<div class="stack">${html}</div>`;
-    $$('#page-backend [data-metric]').forEach((inp) => inp.addEventListener('input', () => { backend[inp.dataset.metric] = inp.value; remember('backend', backend); scheduleBackendAnalyze(); }));
-    $('#backendClear').addEventListener('click', () => { backend = {}; remember('backend', backend); backendState.result = null; renderBackend(); });
-    $('#versionName').addEventListener('input', (e) => { backendState.versionName = e.target.value; });
-    $('#versionSave').addEventListener('click', saveVersion);
-    $('#goVersions').addEventListener('click', () => switchTab('versions', true));
-    drawBackendResult();
-    if (Object.values(backend).some((v) => String(v || '').trim() !== '')) scheduleBackendAnalyze(true);
-  }
-  function scheduleBackendAnalyze(now = false) {
-    clearTimeout(backendState.timer);
-    backendState.timer = setTimeout(analyzeBackend, now ? 10 : 450);
-  }
-  async function analyzeBackend() {
-    const has = Object.values(backend).some((v) => String(v || '').trim() !== '');
-    if (!has) { backendState.result = null; drawBackendResult(); return; }
-    backendState.loading = true;
-    try {
-      const res = await api('/api/backend/analyze', { method: 'POST', body: { metrics: backend, brief: briefPayload() } });
-      backendState.result = res; backendState.error = '';
-    } catch (e) { backendState.error = e.message || String(e); }
-    backendState.loading = false; drawBackendResult();
-  }
-  function drawBackendResult() {
-    const box = $('#backendResult'); if (!box) return;
-    const has = Object.values(backend).some((v) => String(v || '').trim() !== '');
-    if (!has) {
-      box.innerHTML = `<div class="stack">${details('怎么填这些数据', `<div class="stack" style="gap:7px">${[['先填曝光和消耗', '看拿量能力与成本；有曝光没点击，问题在素材封面和前 3 秒。'], ['再填点击和 3 秒完播', 'CTR 低=素材吸引力不足；3 秒完播低=开头钩子/画面留不住。'], ['有订单再填订单、GMV、退货率', '有转化才能算下单转化率、客单价、ROI；退货率高会吃掉真实利润。'], ['最后结合人工自评', '同一商品、同一时间段内对比不同版本，只改一个变量才有归因意义。']].map(([t, d]) => `<div class="inset-item"><b style="font-size:12.5px">${t}</b><div class="gap-fix">${d}</div></div>`).join('')}</div>`, { quiet: true })}</div>`;
-      return;
-    }
-    const a = backendState.result;
-    if (backendState.error) { box.innerHTML = `<div class="notice red">${esc(backendState.error)}</div>`; return; }
-    if (!a) { box.innerHTML = `<div class="card"><span class="spinner"></span> <span class="muted">正在换算…</span></div>`; return; }
-    const toneHex = { green: 'var(--green)', blue: 'var(--blue)', amber: 'var(--amber)', red: 'var(--red)', purple: 'var(--purple)', teal: 'var(--teal)', muted: '#94A3B8' };
-    let html = `<div class="card"><div class="card-title">复盘结果 ${a.sampleEnough === false ? pill('样本可能偏小，仅作方向参考', 'amber') : pill('已分析', 'green')}</div>${(a.warnings || []).length ? `<div class="stack" style="gap:5px;margin-bottom:9px">${a.warnings.map((w) => notice(w, 'amber')).join('')}</div>` : ''}<div class="grid2"><div><div class="section-label">流量与转化漏斗</div><div class="stack" style="gap:6px">${(a.steps || []).map((st) => { const col = toneHex[toneColorToBar(st.tone)] || toneHex.blue; return `<div class="funnel-row" title="${esc(st.note || '')}"><span class="fname">${esc(st.label)}</span><span class="ftrack"><i class="ffill" style="display:block;width:${clamp(num(st.ratio) * 100, 3, 100)}%;background:${col}"></i></span><span class="fval">${esc(st.value)}</span></div><div class="tiny muted" style="margin-top:-4px">${esc(st.note || '')}</div>`; }).join('')}</div></div><div><div class="section-label">诊断与动作</div><div class="stack" style="gap:7px">${(a.diagnoses || []).map((d) => { const t = toneColorToBar(d.tone) || 'blue'; return `<div class="diag bg-${t}"><div class="dt tone-${t}">${esc(d.title)}</div><div class="dd">${esc(d.detail)}</div><div class="da">${esc(d.action)}</div></div>`; }).join('') || empty('数据还不够，先填曝光、消耗、点击或订单。')}</div></div></div><div class="hint-line" style="margin-top:8px">指标换算与诊断来自本地规则，阈值是运营经验参考，不是千川官方建议；不同类目、客单价、阶段的合理区间差异很大。</div></div>`;
-    box.innerHTML = html;
-  }
-  async function saveVersion() {
-    if (!S.report) { toast('请先选择或分析一条视频'); return; }
-    const r = S.report, a = r.audit || {}, mi = manualScoreInfo();
-    const sec = a.section_scores || {};
-    const existing = (versionsState.list || []).length;
-    const name = (backendState.versionName || '').trim() || `版本 ${existing + 1}`;
-    const version = {
-      id: uid(), name, createdAt: Date.now() * 1000, videoName: r.video.name || '未选择视频',
-      ruleScore: num(a.total), structure: Object.values(sec).reduce((s, v) => s + num(v), 0), production: num(sec.E), evidence: Math.round(evidenceDone() / 5 * 100),
-      spend: String(backend.spend || ''), ctr: String(backend.ctr || ''), cvr: String(backend.cvr || ''), gmv: String(backend.gmv || ''), roi: String(backend.roi || ''),
-      notes: `商品：${brief.productName || ''}；投放月份：${brief.launchMonth || ''}；人工复核：${reviewed.length}/${(BOOT.reviewItems || []).length}`
-    };
-    if (mi.complete) version.manualScore = mi.score;
-    try {
-      await api('/api/versions', { method: 'POST', body: { version } });
-      backendState.versionName = ''; const inp = $('#versionName'); if (inp) inp.value = '';
-      versionsState.list = []; toast(`已保存「${name}」`);
-    } catch (e) { toast('保存失败：' + (e.message || e)); }
-  }
-
-  // ---------------------------------------------------------------------------
-  // 版本对比
-  // ---------------------------------------------------------------------------
-  async function enterVersions() { await loadVersions(); renderVersions(); }
-  async function loadVersions() { try { const r = await api('/api/versions'); versionsState.list = r.versions || []; if (!versionsState.list.some((v) => v.id === versionsState.a)) versionsState.a = ''; if (!versionsState.list.some((v) => v.id === versionsState.b)) versionsState.b = ''; } catch (e) { versionsState.error = e.message || String(e); } }
-  function metricNum(v) { const s = String(v == null ? '' : v).replace(/[^0-9.\-]/g, ''); if (s === '' || s === '-' || s === '.') return NaN; return Number(s); }
-  function fmtMetricDiff(a, b, unit = '', suffix = '') {
-    const na = metricNum(a), nb = metricNum(b);
-    if (!Number.isFinite(na) || !Number.isFinite(nb)) return '';
-    const d = nb - na; if (Math.abs(d) < 1e-9) return '持平';
-    return `${d > 0 ? '+' : ''}${round1(d)}${unit}${suffix ? ' · ' + (d > 0 ? '提升' : '下降') : ''}`;
-  }
-  function renderVersions() {
-    const el = $('#page-versions');
-    const list = versionsState.list || [];
-    let html = sectionHeader('版本对比', '把不同改稿/不同投放版本放在一起：看分数、看人工证据，也看后台真实结果。');
-    if (versionsState.error) html += notice(versionsState.error, 'red');
-    if (!list.length) {
-      html += `<div class="card"><div class="card-title">版本库还是空的</div>${empty('到「后台复盘」填好投后数据（没有数据也能保存结构版本），点「保存当前版本」，这里就会出现对比。')}<div class="row" style="margin-top:9px"><button class="btn primary small" data-goto="backend">去后台复盘</button></div></div>`;
-      el.innerHTML = `<div class="stack">${html}</div>`; bindVersionNav(); return;
-    }
-    const opts = [['', '请选择版本']].concat(list.map((v) => [v.id, `${v.name}（规则 ${round1(v.ruleScore)}${v.manualScore != null ? ' · 人工 ' + round1(v.manualScore) : ''}）`]));
-    html += `<div class="card"><div class="grid2"><div class="field"><label for="verA">版本 A（对照 / 原版）</label>${select('verA', opts, versionsState.a)}</div><div class="field"><label for="verB">版本 B（实验 / 新版）</label>${select('verB', opts, versionsState.b)}</div></div></div>`;
-    html += `<div class="card"><div class="card-title">已保存版本 <span class="sub">点一行先填 A，再点一行填 B；点两下同一行可取消</span><span class="spacer"></span><button class="btn mini danger" id="versionsClear" type="button">清空版本库</button></div><div class="stack" style="gap:0">${list.slice().sort((a, b) => num(b.createdAt) - num(a.createdAt)).map((v) => `<div class="version-row" data-ver-row="${esc(v.id)}" style="cursor:pointer"><span class="vname">${esc(v.name)}</span><span class="pill">规则 ${round1(v.ruleScore)}</span>${v.manualScore != null ? `<span class="pill blue">人工 ${round1(v.manualScore)}</span>` : ''}<span class="tiny muted">消耗 ${esc(v.spend || '—')} · ROI ${esc(v.roi || '—')} · 转化 ${esc(v.cvr || '—')}${/[%]/.test(v.cvr || '') ? '' : (v.cvr ? '%' : '')}</span><span class="spacer"></span><button class="btn mini danger" data-ver-del="${esc(v.id)}" type="button">删除</button></div>`).join('')}</div><div class="hint-line" style="margin-top:7px">${esc(list[0].videoName || '')}${list[0].notes ? ' · ' + esc(list[0].notes) : ''}</div></div>`;
-    const A = list.find((v) => v.id === versionsState.a), B = list.find((v) => v.id === versionsState.b);
-    if (A && B) {
-      const val = (v, k) => v[k] == null || v[k] === '' ? '—' : String(v[k]);
-      const rows = [
-        ['规则初判', round1(A.ruleScore), round1(B.ruleScore), fmtMetricDiff(A.ruleScore, B.ruleScore, ' 分')],
-        ['人工复核', A.manualScore != null ? round1(A.manualScore) : '待完成', B.manualScore != null ? round1(B.manualScore) : '待完成', (A.manualScore != null && B.manualScore != null) ? fmtMetricDiff(A.manualScore, B.manualScore, ' 分') : ''],
-        ['结构总分', round1(A.structure), round1(B.structure), fmtMetricDiff(A.structure, B.structure, ' 分')],
-        ['制作分（E 组）', round1(A.production), round1(B.production), fmtMetricDiff(A.production, B.production, ' 分')],
-        ['证据完整度', round1(A.evidence) + '%', round1(B.evidence) + '%', fmtMetricDiff(A.evidence, B.evidence, '%')],
-        ['消耗（元）', val(A, 'spend'), val(B, 'spend'), fmtMetricDiff(A.spend, B.spend, '')],
-        ['CTR（%）', val(A, 'ctr'), val(B, 'ctr'), fmtMetricDiff(A.ctr, B.ctr, '%')],
-        ['下单转化率（%）', val(A, 'cvr'), val(B, 'cvr'), fmtMetricDiff(A.cvr, B.cvr, '%')],
-        ['GMV（元）', val(A, 'gmv'), val(B, 'gmv'), fmtMetricDiff(A.gmv, B.gmv, '')],
-        ['ROI', val(A, 'roi'), val(B, 'roi'), fmtMetricDiff(A.roi, B.roi, '')],
-      ];
-      html += `<div class="card"><div class="card-title">${esc(A.name)} <span class="sub">A 对照</span> <span class="muted">→</span> ${esc(B.name)} <span class="sub">B 实验</span></div><div class="stack" style="gap:5px">${rows.map(([k, a, b, d]) => `<div class="ab-row"><span class="k">${k}</span><span class="a">${esc(a)}</span><span class="b">${esc(b)}</span><span class="tiny muted" style="width:96px;text-align:right;flex:0 0 auto">${esc(d || '')}</span></div>`).join('')}</div><div class="hint-line" style="margin-top:9px">${esc(A.notes || '')}${A.notes && B.notes ? ' ｜ ' : ''}${esc(B.notes || '')}</div></div>`;
-      html += details('对比边界：A/B 只能说明相关，不能直接证明因果', `<ul class="plain-list">${bullet('同一时间、同一商品、同一投放目标、相近预算和定向下的对比才有参考意义；不同时间段直接比 ROI 很容易被大促、季节、竞争环境误导。', 'amber')}${bullet('一次只改一个变量（例如只补 CTA，或只换封面/前 3 秒），否则分不清是哪个改动带来变化。', 'amber')}${bullet('样本量太小（如曝光几百、订单个位数）时波动很大；同时看 CTR、CVR、ROI、退货率与差评，不只看单一分数。', '')}${bullet('人工分、证据完整度是自评，不是平台评分；后台数据以账户口径为准。', '')}</ul>`, { quiet: true });
-    } else html += `<div class="card">${empty('在上方分别选择版本 A 和版本 B，即可逐项对比分数、证据完整度与投后数据。')}</div>`;
-    el.innerHTML = `<div class="stack">${html}</div>`;
-    const aSel = $('#verA'), bSel = $('#verB'); if (aSel) aSel.addEventListener('change', () => { versionsState.a = aSel.value; renderVersions(); });
-    if (bSel) bSel.addEventListener('change', () => { versionsState.b = bSel.value; renderVersions(); });
-    $$('[data-ver-row]').forEach((row) => row.addEventListener('click', (ev) => {
-      if (ev.target && ev.target.closest('[data-ver-del]')) return;
-      const id = row.dataset.verRow;
-      if (!versionsState.a || (versionsState.a && versionsState.b && versionsState.a === id && versionsState.b === id)) versionsState.a = versionsState.a === id ? '' : id;
-      else if (versionsState.a && !versionsState.b) versionsState.b = id;
-      else { versionsState.a = id; versionsState.b = ''; }
-      renderVersions();
-    }));
-    $$('[data-ver-del]').forEach((b) => b.addEventListener('click', async () => { if (!confirm('删除这个已保存版本？')) return; try { await api('/api/versions', { method: 'DELETE', body: { id: b.dataset.verDel } }); await loadVersions(); renderVersions(); toast('已删除'); } catch (e) { toast('删除失败：' + e.message); } }));
-    const clear = $('#versionsClear'); if (clear) clear.addEventListener('click', async () => { if (!confirm('清空整个版本库？此操作不可撤销。')) return; try { await api('/api/versions', { method: 'DELETE', body: { id: 'all' } }); versionsState.a = ''; versionsState.b = ''; await loadVersions(); renderVersions(); toast('版本库已清空'); } catch (e) { toast('操作失败：' + e.message); } });
-    bindVersionNav();
-  }
-  function bindVersionNav() { $$('#page-versions [data-goto]').forEach((b) => b.addEventListener('click', () => switchTab(b.dataset.goto, true))); }
 
   // ---------------------------------------------------------------------------
   // 联网核验组件（默认关闭；只有用户手动打开后才可见「开始核验」）
@@ -4472,7 +4309,7 @@ window.QC_ACCESS_CFG = { endpoint: 'https://laowen-access.d1-manmanlai.workers.d
     let html = `<div class="stack">`;
     html += `<div class="card"><div class="row"><div class="score-badge big bg-${tone}"><span class="num tone-${tone}">${round1(a.score)}</span><span class="side"><span class="den">/ 100</span><span class="band tone-${tone}">${esc(a.band || '')}</span></span></div><div class="grow"><div style="font-size:12.5px;font-weight:600;line-height:1.65">${esc(a.summary || '')}</div><div class="row" style="margin-top:6px">${pill(`${a.charCount} 字`, 'blue')}${pill(`约 ${round1(a.estimatedSeconds)} 秒（按 4.2 字/秒）`)}${pill(`命中 ${a.hitCount}/${a.judgedCount} 项`, 'green')}${a.primaryDirection ? pill('原文主线：' + ((DIRECTIONS.find(([k]) => k === a.primaryDirection) || [a.primaryDirection])[1]), 'purple') : ''}</div></div></div><hr class="divider" style="margin:11px 0"><div class="grid2">${(a.dimensions || []).map((d) => bar(d.title, d.score, d.maxScore, toneColorToBar(d.color) || toneForScore(num(d.score) / Math.max(1, num(d.maxScore)) * 100))).join('')}</div></div>`;
     const risks = a.risks || [];
-    if (risks.length) html += `<div class="card amber"><div class="card-title">文案里发现 ${risks.length} 处疑似限流/违规表达 <span class="sub">发布前建议改掉，详见敏感词库</span></div><div class="stack" style="gap:6px">${risks.map((r) => `<div class="inset-item white"><div class="gap-head"><span class="pill ${r.level === '高' ? 'red' : 'amber'}">${esc(r.level)}</span><span class="gap-title">「${esc(r.word)}」</span><span class="tiny muted">${esc(r.reason)}</span></div><div class="gap-fix" style="margin-top:3px">改成：${esc(r.advice)}</div></div>`).join('')}</div></div>`;
+    if (risks.length) html += `<div class="card amber"><div class="card-title">文案里发现 ${risks.length} 处疑似限流/违规表达 <span class="sub">发布前建议改掉，见下方逐条风险与替代表达</span></div><div class="stack" style="gap:6px">${risks.map((r) => `<div class="inset-item white"><div class="gap-head"><span class="pill ${r.level === '高' ? 'red' : 'amber'}">${esc(r.level)}</span><span class="gap-title">「${esc(r.word)}」</span><span class="tiny muted">${esc(r.reason)}</span></div><div class="gap-fix" style="margin-top:3px">改成：${esc(r.advice)}</div></div>`).join('')}</div></div>`;
     if (gapList.length) {
       html += `<div class="card"><div class="card-title">最该先补的 ${gapList.length} 项 <span class="sub">按对成交/留存的影响排序，一次先补 1–2 项再测</span></div><div class="stack" style="gap:7px">${gapList.map((f, i) => `<div class="inset-item gap-item"><div class="gap-head"><span class="upper-num bg-${f.status === 'miss' ? 'red' : 'amber'} tone-${f.status === 'miss' ? 'red' : 'amber'}">${i + 1}</span><span class="gap-title">${esc(f.title)}</span><span class="pill ${f.status === 'miss' ? 'red' : 'amber'}">${esc(f.statusLabel)}</span><span class="gap-score">${round1(f.score)}/${round1(f.maxScore)} 分</span></div><div class="gap-text">${esc(f.gap || '')}</div>${f.evidence && f.evidence.length ? `<div class="tiny muted">原文依据：${esc(f.evidence.map((e) => '「' + e.text + '」').join(' '))}</div>` : ''}<div class="gap-fix"><b>怎么改：</b>${esc(f.fix || '')}</div></div>`).join('')}</div></div>`;
     }
@@ -4863,7 +4700,7 @@ window.QC_ACCESS_CFG = { endpoint: 'https://laowen-access.d1-manmanlai.workers.d
   function AccessControlIsLocal(ip) { return /^(127\.|::1$|localhost$|::ffff:127\.)/.test(String(ip || '').toLowerCase()); }
   function bindAccess() {
     const refresh = $('#accessRefreshBtn'); if (refresh) refresh.addEventListener('click', async () => { accessState.status = null; await enterAccess(); });
-    const clear = $('#accessClearBtn'); if (clear) clear.addEventListener('click', async () => { if (!confirm('清空全部访问记录？只清访问日志，不影响报告与版本库。')) return; try { await api('/api/access/clear', { method: 'POST', body: {} }); accessState.log = { visits: [], entries: [], now: Date.now() }; renderAccess(); toast('访问记录已清空'); } catch (e) { toast(e.message || '清空失败'); } });
+    const clear = $('#accessClearBtn'); if (clear) clear.addEventListener('click', async () => { if (!confirm('清空全部访问记录？只清访问日志，不影响报告。')) return; try { await api('/api/access/clear', { method: 'POST', body: {} }); accessState.log = { visits: [], entries: [], now: Date.now() }; renderAccess(); toast('访问记录已清空'); } catch (e) { toast(e.message || '清空失败'); } });
     const logout = $('#accessLogoutBtn'); if (logout) logout.addEventListener('click', async () => { try { await api('/api/access/logout', { method: 'POST', body: {} }); accessState.status = null; accessState.log = null; accessState.unlocked = false; forget('access_unlocked'); forget('tab'); await refreshAccessStatus(); renderTabs(); switchTab('detect', false); toast('已退出主账号'); } catch (e) { toast(e.message || '退出失败'); } });
     const toggle = $('#accessPinToggle'); if (toggle) toggle.addEventListener('click', () => { accessState.showPinForm = !accessState.showPinForm; accessState.error = ''; renderAccess(); });
     const save = $('#accessPinSave'); if (save) save.addEventListener('click', async () => {
@@ -4904,7 +4741,7 @@ window.QC_ACCESS_CFG = { endpoint: 'https://laowen-access.d1-manmanlai.workers.d
   // 轮询期间如果服务不可用，错误会在 pollJob 里提示。
   window.__QC_AFTER_LOGOUT__ = () => { accessState.status = null; accessState.log = null; accessState.unlocked = false; forget('access_unlocked'); forget('tab'); renderTabs(); switchTab('detect', false); toast('已退出主账号'); };
   document.addEventListener('DOMContentLoaded', () => { bindGlobalFiles(); });
-  if (/debug=1/.test(location.search)) window.__QC__ = { S, get brief() { return brief; }, get checked() { return checked; }, get reviewed() { return reviewed; }, get backend() { return backend; }, get rewriteState() { return rewriteState; }, get reverseState() { return reverseState; }, get copyState() { return copyState; }, get promptDocState() { return promptDocState; }, get versionsState() { return versionsState; }, get backendState() { return backendState; }, get webState() { return webState; }, get termState() { return termState; }, get accessState() { return accessState; }, submitAccessCode, openOwnerPad, onEnterTab, renderDetect, renderReverse, renderRewrite, renderPublish, renderCopyDoc, drawCopyRewrite, fetchCopyRewrite, renderPromptDoc, renderBackend, renderVersions, syncOptimizerInput, runOptimizer, runOptimizerDiag, runPromptAudit, runCopyAnalyze, triggerRewritePlan, optimizerPayload, ensureReversePlan, currentPlanRequest, briefPayload, manualScoreInfo, saveVersion, loadVersions, enterVersions, enterAccess, loadAccessLog };
+  if (/debug=1/.test(location.search)) window.__QC__ = { S, get brief() { return brief; }, get checked() { return checked; }, get reviewed() { return reviewed; }, get rewriteState() { return rewriteState; }, get reverseState() { return reverseState; }, get copyState() { return copyState; }, get promptDocState() { return promptDocState; }, get webState() { return webState; }, get accessState() { return accessState; }, submitAccessCode, openOwnerPad, onEnterTab, renderDetect, renderReverse, renderRewrite, renderPublish, renderCopyDoc, drawCopyRewrite, fetchCopyRewrite, renderPromptDoc, syncOptimizerInput, runOptimizer, runOptimizerDiag, runPromptAudit, runCopyAnalyze, triggerRewritePlan, optimizerPayload, ensureReversePlan, currentPlanRequest, briefPayload, manualScoreInfo, enterAccess, loadAccessLog };
   boot();
 })();
 
