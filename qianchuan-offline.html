@@ -4292,8 +4292,13 @@ window.QC_DATA = {"bootstrap":{"platform":"web","reviewItems":[{"name":"口播/�
 
 </script>
 <script>
-/* 老文 · 加密访问记录配置（公开；只有边缘函数地址和暗号长度，不含私钥或暗号） */
-window.QC_ACCESS_CFG = { endpoint: 'https://laowen-access.d1-manmanlai.workers.dev', codeLength: 6 };
+/* 老文 · 加密访问记录配置（公开；只有边缘函数地址和暗号长度，不含私钥或暗号）
+ * endpoint 是主入口；endpoints 是备用入口（同一套加密服务，仅域名不同），前端按顺序自动回退。 */
+window.QC_ACCESS_CFG = {
+  endpoint: 'https://laowen-access.d1-manmanlai.workers.dev',
+  endpoints: ['https://laowen-access.d1-manmanlai.workers.dev', 'https://laowen-access-relay.pages.dev'],
+  codeLength: 6
+};
 
 </script>
 <script>
@@ -4306,6 +4311,10 @@ window.QC_ACCESS_CFG = { endpoint: 'https://laowen-access.d1-manmanlai.workers.d
   var CFG = window.QC_ACCESS_CFG || null;
   if (!CFG || !CFG.endpoint) return;
   var EP = String(CFG.endpoint).replace(/\/$/, '');
+  // 主入口不可达（例如本机网络拦截 workers.dev）时按顺序尝试备用入口；所有入口都失败才报错。
+  var EPS = (Array.isArray(CFG.endpoints) && CFG.endpoints.length ? CFG.endpoints : [CFG.endpoint]).map(function (s) { return String(s).replace(/\/$/, ''); }).filter(Boolean);
+  if (EPS.indexOf(EP) < 0) EPS.unshift(EP);
+  var activeEP = EP;
   var TOKEN_KEY = 'qc_cloud_access_token';
   var CACHE_KEY = 'qc_cloud_access_cache';
   var KEY_STORAGE = 'qc_owner_private_key';
@@ -4352,12 +4361,13 @@ window.QC_ACCESS_CFG = { endpoint: 'https://laowen-access.d1-manmanlai.workers.d
     return JSON.parse(decoder.decode(clear));
   }
 
-  async function cf(method, path, body, token) {
+  function sleep(ms) { return new Promise(function (resolve) { setTimeout(resolve, ms); }); }
+  async function cfOnce(method, path, body, token, base) {
     var headers = { 'Content-Type': 'application/json' };
     var tk = token || lsGet(TOKEN_KEY, '');
     if (tk) headers['Authorization'] = 'Bearer ' + tk;
     var res;
-    try { res = await fetch(EP + path, { method: method, headers: headers, body: body === undefined ? undefined : JSON.stringify(body) }); }
+    try { res = await fetch(base + path, { method: method, headers: headers, body: body === undefined ? undefined : JSON.stringify(body) }); }
     catch (e) { var err = new Error('访问记录服务暂不可达'); err.code = 'network'; throw err; }
     var text = ''; try { text = await res.text(); } catch (e) {}
     var data = {}; try { data = text ? JSON.parse(text) : {}; } catch (e) { data = {}; }
@@ -4368,6 +4378,20 @@ window.QC_ACCESS_CFG = { endpoint: 'https://laowen-access.d1-manmanlai.workers.d
       throw e2;
     }
     return data;
+  }
+  async function cf(method, path, body, token) {
+    var lastErr = null;
+    for (var i = 0; i < EPS.length; i++) {
+      var base = EPS[i];
+      try { var data = await cfOnce(method, path, body, token, base); activeEP = base; return data; }
+      catch (e) {
+        lastErr = e;
+        // 只有网络层失败才换下一个入口；业务错误（暗号错、会话过期、限流）立即返回，避免重复试错。
+        if (!e || e.code !== 'network') throw e;
+        if (i < EPS.length - 1) await sleep(80);
+      }
+    }
+    throw lastErr || new Error('访问记录服务暂不可达');
   }
 
   // 公开页打开时上报一次（file:// 本地双击打开时不上报，保持离线版完全零网络）
@@ -4412,7 +4436,7 @@ window.QC_ACCESS_CFG = { endpoint: 'https://laowen-access.d1-manmanlai.workers.d
   else reportHit();
 
   window.QCAccessCloud = {
-    enabled: true, endpoint: EP, codeLength: CFG.codeLength || 6,
+    enabled: true, endpoint: EP, endpoints: EPS, activeEndpoint: function () { return activeEP; }, codeLength: CFG.codeLength || 6,
     reportHit: reportHit, unlock: unlock, fetchAndDecrypt: fetchAndDecrypt, loadCache: loadCache,
     clearRemote: clearRemote, changeCode: changeCode, logout: logout, hasKey: hasKey, hasToken: hasToken, forgetKey: forgetKey,
     cached: function () { return cache; },
