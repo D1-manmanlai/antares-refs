@@ -4524,8 +4524,9 @@ window.QC_ACCESS_CFG = { endpoint: 'https://laowen-access.d1-manmanlai.workers.d
     state.lastError = '';
     try { await CF.unlock(code); }
     catch (e) { state.lastError = (e && e.message) || '解锁失败'; return false; }
-    // 暗号正确但本机没有主账号私钥（例如在别人的设备上）：仍然无法解密，按失败处理且不暴露原因。
-    if (!CF.hasKey()) { state.lastError = '数字暗号不对'; try { await CF.logout(); } catch (e) {} return false; }
+    // 暗号正确但本机没有主账号私钥（例如在别人的设备上）：无法解密，提示先在本机认领主账号。
+    // 不能把它伪装成「数字暗号不对」，否则会让人反复怀疑暗号。
+    if (!CF.hasKey()) { state.lastError = '这台设备还没认领主账号，请先打开认领链接'; try { await CF.logout(); } catch (e) {} return false; }
     state.unlocked = true; state.error = ''; return true;
   }
   window.QCAccessUI = { enter: enter, render: render, refresh: sync, state: state, submitCode: submitCode, lastError: function () { return state.lastError || ''; } };
@@ -6006,7 +6007,9 @@ window.QC_ACCESS_CFG = { endpoint: 'https://laowen-access.d1-manmanlai.workers.d
     const m = { '/': '打开首页', '/index.html': '打开首页', '/app.js': '加载页面脚本', '/style.css': '加载页面样式', '/api/bootstrap': '加载基础数据', '/api/analyze/start': '上传并开始分析', '/api/analyze/status': '查询分析进度', '/api/rewrite/plan': '生成改稿/反推', '/api/access/status': '查询主账号身份', '/api/access/login': '主账号登录', '/api/access/visits': '查看访问记录', '/api/access/clear': '清空访问记录', '/api/access/logout': '退出主账号', '/api/access/pin': '修改主账号密码', '/api/access/rename': '标记设备' };
     return m[path] || (String(path || '').startsWith('/api/') ? '调用接口 ' + path : '加载 ' + path);
   }
-  const cloudAccess = () => !!(!(window.QCStatic && window.QCStatic.offline) && window.QCAccessCloud && window.QCAccessCloud.enabled && window.QCAccessUI);
+  // 云端访问记录脚本存在就以云端模式运行：线上单文件同时内联了离线规则引擎与云端访问记录，
+  // 不能因为存在离线兜底就把它判成不可用，否则暗号正确也会一直提示「不对」。
+  const cloudAccess = () => !!(window.QCAccessCloud && window.QCAccessCloud.enabled && window.QCAccessUI);
   async function refreshAccessStatus() {
     if (cloudAccess()) { accessState.status = { isOwner: false, isLocal: false, cloud: true }; return accessState.status; }
     try { accessState.status = await api('/api/access/status'); } catch (e) { accessState.status = null; }
