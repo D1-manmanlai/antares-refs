@@ -591,6 +591,86 @@ table.tbl td.nowrap, table.tbl th.nowrap { white-space: nowrap; }
   .repair-item { min-height: 48px; padding: 11px 12px; }
 }
 
+/* ---------- 老文 · 写标题（爆款钩子工坊） ---------- */
+.hl-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+.hl-field.key > label { color: var(--blue); font-weight: 700; }
+.hl-field.key input { background: rgba(255,255,255,.66); border-color: rgba(45,107,232,.28); }
+.hl-empty .card-title { margin-bottom: 4px; }
+.hl-hooks-preview { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.hl-hooks-preview .pill { gap: 4px; padding: 4px 9px; font-size: 11px; }
+.hl-results > .row:first-child { margin-bottom: 2px; }
+.hl-filters { margin: 9px 0 10px; }
+.hl-filters .chip { display: inline-flex; align-items: center; gap: 4px; }
+.hl-filters .chip .ic { width: 13px; height: 13px; }
+.hl-list { display: flex; flex-direction: column; gap: 8px; }
+.hl-card { background: linear-gradient(145deg, rgba(255,255,255,.74), rgba(255,255,255,.46)); border: 1px solid rgba(255,255,255,.88); border-radius: 16px; box-shadow: inset 0 1px 0 rgba(255,255,255,.9), 0 5px 16px rgba(77,96,128,.07); overflow: hidden; transition: box-shadow .15s ease, transform .15s ease; }
+.hl-card:hover { box-shadow: inset 0 1px 0 #fff, 0 10px 24px rgba(61,125,255,.12); }
+.hl-card-main { display: flex; align-items: flex-start; gap: 10px; padding: 11px 12px 9px; }
+.hl-card-text { flex: 1 1 auto; min-width: 0; font-size: 15.5px; font-weight: 750; line-height: 1.55; color: var(--ink); letter-spacing: -.005em; overflow-wrap: anywhere; }
+.hl-card-meta { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px; }
+.hl-card-meta .pill { gap: 3px; padding: 2px 8px; }
+.hl-card-meta .pill .ic { width: 12px; height: 12px; }
+.hl-card-act { flex: 0 0 auto; padding-top: 1px; }
+.hl-more { border-top: 1px dashed rgba(148,163,184,.28); background: rgba(255,255,255,.26); }
+.hl-more > summary { list-style: none; cursor: pointer; padding: 7px 12px; font-size: 11.5px; font-weight: 600; color: var(--muted); display: flex; align-items: center; gap: 5px; user-select: none; }
+.hl-more > summary::-webkit-details-marker { display: none; }
+.hl-more > summary::after { content: "展开 ▾"; margin-left: auto; font-size: 10.5px; font-weight: 500; color: var(--blue); opacity: .85; }
+.hl-more[open] > summary::after { content: "收起 ▴"; }
+.hl-more[open] > summary { color: var(--ink); }
+.hl-more > .stack { padding: 2px 12px 12px; }
+.hl-why { font-size: 12.5px; line-height: 1.65; color: var(--ink); background: rgba(45,107,232,.07); border: 1px solid rgba(45,107,232,.14); border-radius: 11px; padding: 8px 10px; }
+.hl-why .ic { color: var(--blue); }
+.hl-dims { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px; }
+.hl-dim { display: flex; align-items: center; gap: 6px; font-size: 11px; min-width: 0; }
+.hl-dim-k { flex: 0 0 76px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hl-dim-bar { flex: 1 1 auto; height: 6px; border-radius: 99px; background: rgba(148,163,184,.2); overflow: hidden; }
+.hl-dim-bar i { display: block; height: 100%; border-radius: 99px; background: var(--green); }
+.hl-dim-bar i.blue { background: var(--blue); } .hl-dim-bar i.amber { background: #D99619; } .hl-dim-bar i.red { background: var(--red); }
+.hl-dim-v { flex: 0 0 auto; font-size: 10.5px; font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; }
+.hl-tags { display: flex; flex-wrap: wrap; gap: 5px; }
+.hl-tags .lw-tag { gap: 3px; font-size: 10.5px; padding: 2px 8px; }
+.hl-gaps { background: rgba(217,150,25,.07); border: 1px solid rgba(217,150,25,.16); border-radius: 11px; padding: 8px 10px; display: flex; flex-direction: column; gap: 4px; }
+.hl-gap { font-size: 12px; line-height: 1.6; color: var(--ink); }
+.hl-gap b { color: var(--amber); }
+.hl-diag .hl-title-input { font-size: 15px; }
+.hl-diag-body { margin-top: 9px; padding-top: 9px; border-top: 1px dashed rgba(148,163,184,.28); }
+.hl-diag-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.hl-rewrite { margin-top: 9px; background: linear-gradient(145deg, rgba(235,243,255,.76), rgba(255,255,255,.46)); border: 1px solid rgba(45,107,232,.2); border-radius: 13px; padding: 10px 11px; display: flex; flex-direction: column; gap: 6px; }
+.hl-rewrite .row b { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: var(--blue); }
+.hl-rewrite-text { font-size: 15px; font-weight: 750; line-height: 1.55; color: var(--ink); overflow-wrap: anywhere; }
+@media (max-width: 760px) {
+  .hl-grid { grid-template-columns: 1fr; }
+  .hl-card-main { flex-direction: column; gap: 7px; }
+  .hl-card-act { width: 100%; }
+  .hl-card-act .btn { width: 100%; min-height: 38px; }
+  .hl-dims { grid-template-columns: 1fr; }
+  .hl-card-text { font-size: 16px; }
+  .hl-more > summary { min-height: 40px; }
+}
+@supports not ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+  .hl-card { background: rgba(255,255,255,.9); }
+}
+
+/* 8 个标签在 iPad 竖屏/横屏都尽量一屏排下，不把最后一项藏到横向滚动里 */
+@media (max-width: 1366px) {
+  .tabs { gap: 1px; }
+  .tab { padding-left: 9px; padding-right: 9px; gap: 4px; }
+}
+@media (max-width: 1024px) {
+  .tab { font-size: 13.5px; padding: 8px 8px; gap: 4px; }
+  .tab .ic { width: 14px; height: 14px; }
+}
+@media (max-width: 860px) {
+  /* 窄屏只留文字，8 个标签在 iPad 竖屏也能一屏排下；手机放不下时横向滚动且右侧渐隐提示还有更多。 */
+  .tab { font-size: 12.5px; padding: 8px 8px; }
+  .tab .ic { display: none; }
+  .tab:not(.active) { color: #3B4A60; }
+  .tabs { -webkit-mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 16px), transparent 100%); mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 16px), transparent 100%); }
+}
+@media (max-width: 520px) {
+  .tab { font-size: 12.5px; padding: 8px 7px; }
+}
+
 </style>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%232563EB'/%3E%3Cpath d='M18 38l9-14 8 10 6-9 7 13' fill='none' stroke='white' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 </head>
@@ -614,6 +694,7 @@ table.tbl td.nowrap, table.tbl th.nowrap { white-space: nowrap; }
     <section class="page" id="page-rewrite" data-tab="rewrite"></section>
     <section class="page" id="page-copydoc" data-tab="copydoc"></section>
     <section class="page" id="page-promptdoc" data-tab="promptdoc"></section>
+    <section class="page" id="page-headline" data-tab="headline"></section>
     <section class="page" id="page-access" data-tab="access"></section>
   </main>
 
@@ -3523,6 +3604,539 @@ table.tbl td.nowrap, table.tbl th.nowrap { white-space: nowrap; }
 
 </script>
 <script>
+/* 老文 · 爆款标题/钩子工坊（纯本地规则；不调用模型、不联网、不耗 Token）
+ * 方法参考（只借鉴公开方法论思路，规则、阈值、例句全部为本项目独立实现）：
+ *   公开短视频/信息流标题写法里常见的「人群 + 痛点 + 方案 + 利益 + 证据」组合，
+ *   以及黄金3秒开场钩子的几类：痛点、好奇/反常识、反差/劝退、数字盘点、利益结果、场景代入、共鸣身份、避坑对比、悬念提问。
+ * 边界：标题是待拍/待改的文案草稿，不是流量保证；没有提供的产品事实、数据、价格、认证一律不编。
+ * 风险：所有输出都过统一敏感词库；高危卖点词先拦截，不让它进标题。
+ */
+(function (root, factory) {
+  const api = factory(root && root.QCSensitive ? root.QCSensitive : (typeof require === 'function' ? require('../sensitive.js') : null));
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  if (root) root.QCHeadline = api;
+})(typeof globalThis !== 'undefined' ? globalThis : this, function (SENS) {
+  'use strict';
+  const DIRS = [
+    ['soft', '软弹舒适'], ['breathable', '透气干爽'], ['antiSlip', '防滑抓地'], ['warm', '保暖抗寒'], ['lightweight', '轻便省力'],
+    ['durable', '耐磨耐穿'], ['waterproof', '防水防雨'], ['support', '稳固支撑'], ['silhouette', '显高修饰']
+  ];
+  // 不直接说「防滑/抗菌/防水」等可能是检测口径的功能词；进标题前统一用保守说法或留给用户自己核实。
+  const CLAIM_HINTS = ['防滑', '抗菌', '抑菌', '防臭', '防水', '透气', '保暖', '耐磨', '缓震', '矫形', '医用', '显瘦', '显高', '显脚小', '增高'];
+  const CLAIM_SOFT = { '抗菌': '面料处理', '抑菌': '面料处理', '防臭': '干爽脚感', '医用': '', '矫形': '支撑设计' };
+  const HOOKS = [
+    ['pain', '痛点直击', 'fire', 'amber', '开口就点出目标人群每天都在忍的那个小麻烦'],
+    ['curiosity', '反常识好奇', 'spark', 'purple', '给出一个和直觉相反的信息，让人想点开看为什么'],
+    ['contrast', '劝退反差', 'warn', 'red', '先说“别急着买/先别划走”，用反话或条件句制造停顿'],
+    ['listicle', '数字盘点', 'publish', 'blue', '用清单、步骤、数量降低理解成本，但数字必须来自你的真实内容'],
+    ['benefit', '利益结果', 'target', 'green', '把卖点翻译成用户能感知的结果，例如走一天脚不酸'],
+    ['scene', '场景代入', 'film', 'teal', '把镜头放进一个具体时刻（通勤、雨天、久站），观众自动对号入座'],
+    ['resonance', '共鸣身份', 'heart', 'purple', '直接点名一类人，让目标人群觉得“这说的不就是我”'],
+    ['compare', '避坑对比', 'boosting', 'amber', '把“买错”的代价和“选对”的差别摆出来，不拉踩品牌'],
+    ['question', '悬念提问', 'chat', 'blue', '问一个观众正在纠结的问题，评论区也更容易接话']
+  ];
+  const HOOK_LABEL = {}; HOOKS.forEach(function (h) { HOOK_LABEL[h[0]] = { label: h[1], icon: h[2], tone: h[3], why: h[4] }; });
+
+  function trim(v) { return String(v == null ? '' : v).trim(); }
+  function compact(v) { return trim(v).replace(/\s+/g, ' '); }
+  function norm(v) { return compact(v).replace(/[，。！？、,.!?：:；;“”"'‘’（）()【】\[\]]/g, ''); }
+  function len(v) { return Array.from(String(v || '')).length; }
+  function tail(v) { return compact(v).replace(/[，。！？、,.!?；;：:\s]+$/g, ''); }
+  function stripEnd(v) { return tail(v).replace(/[。！？!?]$/g, ''); }
+  function commaJoin(a, b) { a = tail(a); b = tail(b); if (!a) return b; if (!b) return a; if (/[，。！？、,.!?；;：:]$/.test(a)) return a + b; return a + '，' + b; }
+  function pick(arr, i) { return arr[Math.abs(i) % Math.max(1, arr.length)]; }
+  function uniq(arr) { const out = []; arr.forEach(function (x) { if (x && out.indexOf(x) < 0) out.push(x); }); return out; }
+  function safeTitle(raw) {
+    let s = compact(raw).replace(/\s*([，。！？、；：])\s*/g, '$1').replace(/[，、；：]+([。！？])/g, '$1').replace(/^[，。！？、；：\s]+/, '');
+    // 先过统一词库；风险修饰会被整句/整词拦掉。
+    if (SENS && SENS.scrub) s = compact(SENS.scrub(s));
+    // 再把没被拦掉的功能强承诺改成可核对的保守说法（标题短，强承诺容易被判虚假宣传）。
+    s = s.replace(/抗菌|抑菌|防臭|医用|矫形/g, function (m) { return CLAIM_SOFT[m] || ''; });
+    s = compact(s).replace(/^(，|、|；|：|,)+/g, '').replace(/(，|、|；|：|,){2,}/g, '$1').replace(/[，、；：]+([。！？!?])/g, '$1').replace(/[，、；：]+$/g, '');
+    return s;
+  }
+  // 字段级清洗：如果某个字段本身命中风险词且清完变成残句/怪词，就整项不进标题（不让「面料处理干爽脚感鞋垫」这种缝合怪出现）。
+  function cleanField(raw, fallback) {
+    const src = stripEnd(compact(raw));
+    if (!src) return '';
+    let base = src;
+    // 高危功效/医疗词先摘掉，再交给统一词库；否则整词会被清成一句长建议（或整段删空），没法当字段用。
+    const hadClaim = /抗菌|抑菌|防臭|除臭|医用|矫形|治疗|治愈|治脚气|治脚痛|治脚酸|根治/.test(base);
+    if (hadClaim) {
+      base = base.replace(/抗菌率?\s*[0-9.]+%?/g, '').replace(/抑菌率?\s*[0-9.]+%?/g, '').replace(/抗菌|抑菌|防臭|除臭|医用|矫形|治疗|治愈|治脚气|治脚痛|治脚酸|根治/g, '').replace(/[，,、；;：:\s]+$/g, '');
+    }
+    let cleaned = stripEnd(safeTitle(base));
+    if (!cleaned || riskOf(cleaned).length) return '';
+    // 统一词库对「显高5厘米」这类会替换成一句长建议，放进标题会不通顺：和原文差太多就放弃该字段。
+    if (len(cleaned) > len(src) + 2) return '';
+    // 去掉风险词后只剩很短的尾巴且不成词（如「鞋垫」可以留，单字不留）。
+    if (len(cleaned) < 2) return fallback || '';
+    return cleaned;
+  }
+  function riskOf(text) { return (SENS && SENS.riskList) ? SENS.riskList(text) : []; }
+
+  function parse(input, opts) {
+    input = input || {}; opts = opts || {};
+    // 文本字段只做压缩与收尾，不改用户原意；生成候选时再统一过安全口径。
+    var out = {
+      product: stripEnd(input.product), point: stripEnd(input.point), audience: stripEnd(input.audience), pain: stripEnd(input.pain),
+      result: stripEnd(input.result), scene: stripEnd(input.scene), proof: stripEnd(input.proof), price: stripEnd(input.price),
+      platform: compact(input.platform) || 'douyin'
+    };
+    if (opts && opts.clean && out.point) out.point = safeTitle(out.point);
+    return out;
+  }
+  function usable(x) { return typeof x === 'string' && x.trim().length > 0 && !/^(无|没有|不知道|待定|暂无|不清楚)$/.test(x.trim()); }
+  // 短标签更适合放进标题：去掉「的/了/着」等虚词尾巴（「容易脚臭的」→「容易脚臭」）。
+  function label(x, max) {
+    let t = stripEnd(compact(x)).replace(/(?:的|了|着|得)+$/, '').replace(/[，,；;、]+$/, '');
+    t = t.replace(/^(?:每天|天天|平时|经常|老是|总是|一直|真的很|真的|特别|非常|比较|有点|很)+/, '');
+    if (max && len(t) > max) t = t.slice(0, max);
+    return t;
+  }
+  function scenePhrase(sc) { const t = stripEnd(compact(sc)); return /[时里中班天季]$/.test(t) ? t : t + '时'; }
+  function sceneWhen(sc) { const t = stripEnd(compact(sc)); return /[时里中班天季早晚上下]$/.test(t) ? t : t + '时'; }
+  function resultPhrase(res) {
+    const t = stripEnd(compact(res));
+    if (/^(脚|腿|整个人|走|站|穿|久|一整天|一天|洗完|洗后|运动后|下班|跑完|跑后|逛完)/.test(t) && !/^(脚感|脚底|整体)/.test(t)) return t;
+    if (/^(比例|身材|视觉|看起来|显高|显瘦|显脚小)/.test(t)) return t;
+    if (/^(随手|立刻|马上|直接|轻松|安心|放心|省心|不用|告别|再也|终于|雨天|下雪|冬天|夏天|上班|下班|通勤|出门|上学|走路|开会|约会)/.test(t)) return t;
+    return '脚感' + t;
+  }
+  // 把卖点翻译成「效果对象」：软弹→脚底软弹；透气→不闷脚（不把「透气」简单说成「不闷」这么空）。
+  function pointPhrase(pt, product) {
+    let t = stripEnd(compact(pt));
+    // 已经带部位/结构（鞋底、鞋面、鞋垫、后跟、漏水孔）的卖点不再补商品名；抽象卖点（显高、软弹）才补主语。
+    if (!/鞋|袜|脚|底|面|垫|跟|头|帮|孔|纹|网|绒|里|口|舌|带|扣|底/.test(t) && product) t = product + t;
+    return t;
+  }
+  // 不是所有卖点都能说「靠的是/试试X」：形容词直接接「走两步就累，问题可能出在软弹」很别扭，改成「没选对/没挑对」。
+  const POINT_NOUN_RE = /底|面|垫|跟|头|帮|纹路|材质|面料|工艺|设计|鞋带|鞋扣|内里|鞋舌|结构|走线|网布|网眼|大底|中底|鞋楦|支撑|回弹|缓震|包边|车线|橡胶|发泡|绒|毛|皮|布|网|底|跟|垫|胆|芯|口|筒|帮|舌|带|扣/;
+  function pointIsNoun(pt, product) {
+    const t = String(pt || '');
+    if (POINT_NOUN_RE.test(t)) return true;
+    // 「透气/防滑/耐磨/保暖/轻便」这类功能词不是具体结构，但能说「不够透气」「没挑对防滑」。
+    if (/透气|防滑|耐磨|保暖|轻便|防水|缓震|回弹|支撑|显高|显瘦|显脚小|增高|加绒/.test(t)) return true;
+    // 带商品主体的复合卖点（「德训鞋显高」）当作完整卖点短语，可以直接说。
+    if (product && t.indexOf(product) >= 0) return true;
+    return false;
+  }
+  // 「靠的是/问题可能出在/还好有/差别藏在」后面更适合接实物结构或能力词；形容词/动作类卖点换更口语的说法。
+  function pointCanBeReason(pt, product) {
+    const t = String(pt || '');
+    if (/鞋底|中底|大底|鞋面|鞋垫|后跟|鞋头|鞋帮|鞋口|鞋舌|鞋带|鞋扣|内里|鞋楦|网面|网布|飞织|漏水孔|排水孔|纹路|材质|面料|工艺|设计|支撑|回弹|缓震|包边|走线|车线|橡胶|发泡|加绒|透气|防滑|耐磨|保暖|轻便|防水|增高|抓地|包裹|承托/.test(t)) return true;
+    if (product && t.indexOf(product) >= 0) return true;
+    return false;
+  }
+  function resultFor(res, pt) { const r = stripEnd(compact(res || '')); return r; }
+  // 去掉和场景重复的痛点开头（「冬天上班」+「冬天脚一冻就发麻」）；完整句用于「是不是也…」，短句用于组合。
+  function dedupePain(pain, scene) {
+    let t = stripEnd(compact(pain));
+    if (!scene) return t;
+    scene = stripEnd(compact(scene));
+    const prefixes = [];
+    for (let k = scene.length; k >= 2; k--) prefixes.push(scene.slice(0, k));
+    prefixes.push('雨天', '雪天', '冷天', '热天', '冬天', '夏天', '早上', '晚上', '下班', '上班', '通勤', '出门', '运动', '跑步', '久站', '久走', '走路');
+    for (let i = 0; i < prefixes.length; i++) {
+      const p = prefixes[i];
+      if (p.length < 2) continue;
+      // 「雨天裤脚湿」去掉「雨天」后要保留「裤脚湿」；「冬天脚冻」去掉「冬天」后保留「脚冻」。
+      if (t.indexOf(p) === 0 && t.length > p.length + 1) return t.slice(p.length).replace(/^(?:里|时|的时候|整天)?/, '').replace(/^(?:总是|老是|经常|每天|也|还|就|一)+/, '');
+    }
+    return t;
+  }
+  function auditPain(pain, scene) {
+    let t = stripEnd(compact(pain));
+    if (!scene) return t;
+    scene = stripEnd(compact(scene));
+    for (let k = scene.length; k >= 2; k--) {
+      let p = scene.slice(0, k);
+      if (/^(?:下雨天|雨天|下雪天|雪天)$/.test(p)) p = p.replace(/^下/, '');
+      const inside = t.indexOf(p);
+      if (inside >= 0 && inside <= 6 && t.length > p.length + 1) return (t.slice(0, inside) + t.slice(inside + p.length)).replace(/(?:里|时|的时候|整天)+$/, '').replace(/^(?:总是|老是|经常|每天|也|还|就)+/, '');
+    }
+    return t;
+  }
+
+  // ---- 候选标题：按钩子类型分别生成；缺关键字段的组合会自动降级，不硬编 ----
+  function candidates(p) {
+    const out = []; const add = function (hook, text, why) { text = safeTitle(text); if (text && len(text) >= 6) out.push({ hook: hook, text: text, why: why || '' }); };
+    const P = p.product, PT = p.point, AU = p.audience, PAIN = p.pain, RES = p.result, SC = p.scene, PF = p.proof, PR = p.price;
+    const has = { product: usable(P), point: usable(PT), audience: usable(AU), pain: usable(PAIN), result: usable(RES), scene: usable(SC), proof: usable(PF), price: usable(PR) };
+    // 场景词和痛点开头重复时（「上班通勤」+「通勤走两步就累」，「冬天上班」+「冬天脚一冻就发麻」），组合句里去掉重复场景词。
+    let PAIN_SHORT = has.pain ? auditPain(PAIN, has.scene ? SC : '') : '';
+    PAIN_SHORT = PAIN_SHORT.replace(/^(?:每天|天天|老是|总是|一直|平时|经常)+/, '');
+    const AU_S = has.audience ? label(AU, 12) : '';
+    const SC_S = has.scene ? scenePhrase(SC) : '';
+    const RES_S = has.result ? resultPhrase(RES) : '';
+    const PT_S = has.point ? pointPhrase(PT, P) : '';
+    const PT_NOUN = has.point && pointIsNoun(PT, P);
+    const PT_REASON = has.point && pointCanBeReason(PT, P);
+    // 价格字段规范：用户可能已经写了「到手129元」或「129元」
+    const PRICE_TXT = /到手|券后|页面价|活动价/.test(PR) ? PR : '到手' + PR;
+
+    // 1 痛点直击
+    const painNatural = !has.pain || (/^(?:走|站|坐|穿|睡|脱|一|每|冬|夏|春|秋|天|地|脚|腿|腰|鞋|袜|开|掉|容|总|老|经|怕|容|被|踩|买|上|下|出|用|说|吃|看|听|闻|碰|洗|晒|爬|跑|跳|运|逛|久|长|走)/.test(PAIN_SHORT));
+    if (has.audience && has.pain) {
+      add('pain', AU_S + '是不是也' + PAIN_SHORT + '？', '人群点名 + 具体痛点，目标用户第一秒就对号入座');
+      if (has.point && painNatural) add('pain', (has.scene ? SC_S : '每天也') + PAIN_SHORT + '的' + AU_S + '，试试' + PT_S + '？', '把痛点变成每天都会遇到的事，结尾用问句不像硬广');
+      if (has.scene) add('pain', SC_S + '，' + PAIN_SHORT + '？' + AU_S + '挑' + P + '先看' + PT, '场景痛点 + 人群 + 挑选标准，三层信息');
+      if (has.point && !painNatural) add('pain', AU_S + '注意：' + PAIN_SHORT + '，可能和' + PT + '有关', '把痛点变成一句提醒，卖点接住，不像硬广');
+    } else if (has.pain) {
+      add('pain', '还在' + PAIN_SHORT + '？先别急着划走', '痛点直给，先留住正难受的人');
+      if (has.point) add('pain', '还在' + PAIN_SHORT + '？看看' + (P ? P + '的' : '') + PT, '痛点 + 方案，信息完整');
+    } else if (has.audience && has.point) {
+      add('pain', AU_S + '挑' + P + '，先看这一点：' + PT, '没给痛点时，用人群和卖点兜底');
+    }
+
+    // 2 反常识好奇
+    if (has.product && has.point) {
+      add('curiosity', '别只看' + P + '好不好看，' + PT + '才是关键', '把注意力从外观移到卖点，制造认知冲突');
+      add('curiosity', '很多人挑' + P + '都忽略了' + PT + '，难怪' + (has.pain ? PAIN_SHORT : '穿不久就后悔'), '反常识好奇：把忽略的细节和后果连起来');
+      if (has.audience) add('curiosity', '内行人挑' + P + '，先看的不是颜值，是' + PT, '内行视角拉好奇，不贬低任何人');
+    } else if (has.point) {
+      add('curiosity', '很多人买' + PT + '都只看表面，难怪' + (has.pain ? PAIN_SHORT : '踩了坑'), '反常识好奇：把忽略的细节和后果连起来');
+      add('curiosity', '别只看颜值，' + PT + '才是关键', '把注意力从外观移到卖点，制造认知冲突');
+    } else if (has.product) {
+      add('curiosity', '原来' + P + '还藏着这个细节', '只有商品名时，用“细节”留悬念，不编具体参数');
+      add('curiosity', '很多人买' + P + '都忽略了这一点', '泛好奇钩子，正文要真的给一个细节');
+    }
+
+    // 3 劝退反差
+    if (has.product && has.point) {
+      add('contrast', '劝你先别急着买' + P + '，看完' + PT + '再决定', '劝退式反差，降低广告感');
+      if (PT_REASON) add('contrast', '买' + P + '先别急着下单：' + (has.pain ? PAIN_SHORT + '，问题可能出在' + PT : '搞清' + PT + '再决定'), '先泼冷水再给判断标准，像懂行的朋友在提醒');
+      else add('contrast', '买' + P + '先别急着下单：' + (has.pain ? PAIN_SHORT + '，先看它够不够' + PT : '先看自己需不需要' + PT), '先泼冷水再给判断标准，像懂行的朋友在提醒');
+      if (has.result) add('contrast', '不是越贵的' + P + '越好，想' + RES_S + '，先看' + PT, '反常识 + 卖点 + 结果，不点名任何品牌');
+    } else if (has.product) {
+      add('contrast', '先别急着下单' + P + '，这几点没搞清容易踩坑', '劝退反差，用避坑感换停留');
+    }
+
+    // 4 数字盘点
+    if (has.product && has.point) {
+      add('listicle', '挑' + P + '只看这1点：' + PT, '数字来自这条视频真实讲的1个重点，不编参数');
+      add('listicle', '挑' + P + '只看这2点：' + PT + '、' + (has.pain ? '会不会' + stripEnd(PAIN) : '上脚舒不舒服'), '2点都来自你填的卖点与痛点，不编参数');
+      if (has.result) add('listicle', '想' + RES_S + '，先记住这1句：' + PT, '一句话记忆点，数字就是这一句');
+    } else if (has.product) {
+      add('listicle', '买' + P + '前，先记住这1句', '单句记忆点，清单只有一项也不注水');
+    }
+
+    // 5 利益结果
+    if (has.product && has.point && has.result) {
+      add('benefit', (has.audience ? AU_S + '想' + RES_S + '？' : '想' + RES_S + '？') + (has.scene ? SC_S.replace(/时$/, '') + '这双' + P + '，' + PT + '可以看看' : P + '的' + PT + '值得试一次'), '人群 + 想要的结果 + 商品卖点，信息完整');
+      if (has.scene && PT_REASON) add('benefit', SC_S + '想' + RES_S + '，' + P + '靠的是' + PT, '场景 + 结果 + 单卖点，给一个具体理由');
+      if (has.pain && PT_REASON) add('benefit', (has.audience ? AU_S : '') + '别等' + PAIN_SHORT + '才换，' + PT + '，' + RES_S, '把痛点、卖点、结果串成一句，像过来人劝一句');
+    } else if (has.point && has.result) {
+      add('benefit', '想要' + RES_S + '，看' + PT + '就够了', '利益结果前置，卖点接住');
+    } else if (has.product && has.point) {
+      add('benefit', P + '的' + PT + '到底怎么样？把细节讲清楚，你再决定买不买', '没填结果时，用“讲清卖点”兜底，不夸大成效');
+    }
+
+    // 6 场景代入
+    if (has.scene && has.product && has.point) {
+      add('scene', SC_S + (has.pain ? '总是' + PAIN_SHORT : '还不知道怎么选') + '？' + P + '的' + PT + '可以看看', '场景 + 痛点 + 方案，画面感强');
+      if ((PT_REASON || PT_NOUN) && (painNatural || !has.pain)) add('scene', SC_S + '，' + (has.audience ? AU_S + '最怕' : '最怕') + (has.pain ? PAIN_SHORT : '花了钱还不好穿') + '，还好有' + PT, '场景共情 + 转折，像朋友边穿边说');
+    } else if (has.scene && has.product) {
+      add('scene', SC_S + '出门，我为什么带了' + P, '第一人称场景，像朋友分享');
+    } else if (has.scene && has.point) {
+      add('scene', SC_S + '，' + PT + '这件事真的会被问', '场景 + 卖点，适合没有具体商品名的选题');
+    }
+
+    // 7 共鸣身份
+    if (has.audience && has.point) {
+      add('resonance', '作为' + AU_S + '，我挑' + P + '只认' + PT, '身份认同 + 选择标准，像真人分享');
+      add('resonance', AU_S + '挑' + P + '，一定要把' + PT + '写进清单', '把卖点写进人群的挑选清单');
+      if (has.pain) add('resonance', '只有' + AU_S + '才懂的痛：' + stripEnd(PAIN), '身份共鸣 + 痛点，容易被评论区接话');
+    } else if (has.audience) {
+      add('resonance', AU_S + '选' + P + '，真的别再只看颜值了', '身份点名 + 轻观点，正文要给出理由');
+    } else if (has.product && has.point) {
+      add('resonance', '真正懂' + P + '的人，都会先看' + PT, '把用户变成“懂行的人”，产生认同');
+    }
+
+    // 8 避坑对比
+    if (has.product && has.point) {
+      if (has.proof) {
+        add('compare', '别再凭感觉挑' + P + '：' + PT + '，有' + PF + '说话', '用你填写的真实凭证做对比依据，没有就不写');
+        add('compare', '不是嘴上说：' + PT + '，' + PF, '凭证来自你填写的真实凭证，信息密度高');
+      } else if (has.result) {
+        add('compare', '同价位的' + P + '，差别不在好看，在' + PT + (PT_NOUN ? '，想要' + RES_S + '就看它' : '，想要' + RES_S + '的先看这点'), '对比式卖点，指向真实结果，不拉踩品牌');
+      } else if (has.audience) {
+        add('compare', AU_S + '别只看颜值：' + P + '好不好，' + PT + '说了算', '对比式判断标准，人群明确');
+      }
+    }
+    if (has.product && has.point && has.pain) {
+      add('compare', '为什么有人' + PAIN_SHORT + '？同样的' + P + '，差的是' + PT, '对比结果，不拉踩品牌');
+    }
+    if (!has.product && has.point) add('compare', '同样挑这类东西，' + PT + '和' + (has.result ? RES_S : '颜值') + '，你会先看哪个？', '对比式提问，引导评论区站队');
+
+    // 9 悬念提问
+    if (has.product && has.point) {
+      add('question', P + '值不值得买？先问自己能不能接受' + PT, '反向提问，制造判断标准');
+      add('question', PT_REASON ? (has.pain ? PAIN_SHORT : '挑来挑去拿不定主意') + '？' + P + '的' + PT + '能不能救场' : (has.pain ? PAIN_SHORT : '挑来挑去拿不定主意') + '？' + P + '够不够' + PT, '把痛点变成问题，卖点接住，评论区也容易接话');
+      if (has.audience) add('question', AU_S + '买' + P + '，到底该看颜值还是看' + PT + '？', '二选一提问，评论区容易接话');
+    } else if (has.product) {
+      add('question', P + '到底值不值得买？看完这条再决定', '疑问句钩子，正文要给明确判断');
+    }
+
+    // 价格利益（只有用户给了真实价格才用，且不写绝对化低价）
+    if (has.price) {
+      add('benefit', (has.product ? P : '这东西') + PRICE_TXT + '，' + (has.point ? PT + '值不值得这个价？' : '值不值得买？'), '价格信息来自你填写的真实到手价，不写“最低/最后”');
+      if (has.point) add('question', (P ? P + PRICE_TXT : PRICE_TXT) + '，' + PT + '撑得起这个价吗？', '价格 + 卖点，制造价值判断');
+      add('question', PRICE_TXT + '的' + (P || '鞋子') + '，钱花在鞋底还是鞋面？', '价格 + 悬念，前提是视频真的讲了成本与卖点');
+    }
+    // 有真实凭证才带凭证，不编检测/销量
+    if (has.proof && has.product && has.point) {
+      add('curiosity', '别急着下单' + P + '，先看' + PF, '凭证前置，制造“先看证据”的信任感');
+      add('benefit', P + '的' + PT + '，' + PF, '卖点 + 真实凭证，两段信息都有依据');
+    }
+    add('resonance', has.audience ? '给' + AU_S + '的一句大实话：挑' + (P || '东西') + '，' + (has.point ? '先看' + PT : '别只看颜值') : '给正在挑' + (P || '东西') + '的人一句大实话', '不编事实的开场，适合真人口播');
+    add('question', P ? P + '到底适合谁？一句话说清楚' : '这类东西到底适合谁？一句话说清楚', '适合人群型提问，正文按人群拆开讲');
+    if (has.product && has.point && has.pain) add('curiosity', '同样是' + P + '，为什么有人' + PAIN_SHORT + '？差别藏在' + PT, '同品类对比制造好奇，正文要给出一个真实差异点');
+    if (!has.product && has.point) add('curiosity', '为什么' + PT + '被夸，' + (has.pain ? '却还是' + PAIN_SHORT : '穿几次就闲置') + '？', '反常识提问，正文要给出一个真实原因');
+
+    // 去重
+    const seen = {}; const res = [];
+    out.forEach(function (o) { const k = norm(o.text); if (!seen[k]) { seen[k] = 1; res.push(o); } });
+    return res;
+  }
+
+  // ---- 标题体检：爆款因素打分（满分100）+ 风险 + 建议 ----
+  const DIMENSIONS = [
+    ['hook', '开头钩子', 28], ['audience', '人群/场景', 14], ['pain', '痛点共鸣', 14], ['benefit', '卖点/利益', 24], ['proof', '可信/真人感', 10], ['cta', '互动/记忆点', 10]
+  ];
+  // 中文痛点与卖点常不带显式主语（「走两步就累」「控油蓬松」），除关键词外还按用户填写的字段命中判断。
+  const PAIN_RE = /痛|累|酸|磨脚|挤脚|掉跟|打滑|怕滑|闷|捂|臭|出汗|冷|冻|怕|愁|烦|难|显腿|显脚|显矮|显胖|腿短|腿粗|脚大|脚宽|脚背高|扁平足|硬|板脚|重|掉色|变形|起球|缩水|亏|踩坑|后悔|尴尬|脏|难洗|麻烦|不省心|受不了|塌|油|干|痒|红|脱妆|卡粉|掉发|失眠|熬夜|腰酸|背痛|没时间|没精力/;
+  const BENEFIT_RE = /软弹|软|舒服|舒适|轻便|轻盈|轻|省力|轻松|不累|不酸|不痛|干爽|清爽|凉|暖|稳|耐穿|耐磨|耐用|持久|显高|显瘦|显脚小|显腿长|好看|百搭|方便|省时|省心|安心|放心|解决|告别|不用再|再也不|改善|提升|保护|收纳|遮肉|修饰|顺滑|服帖|透气|控油|蓬松|祛|抗|缓|支撑|回弹|保暖|防滑|防水|显白|显气质|不错|很值|值得/;
+  const PROOF_RE = /实测|亲测|试穿|穿了两周|穿了一个月|对比|同机位|检测|报告|认证|专利|成分|参数|材质|面料|工艺|走线|源头|工厂|老客|回购|销量|好评|评价|评论|数据|证书|门店|正品|售后|退换|运费险|质保|七天|7天|无理由|对比图|前后/;
+  const CTA_RE = /小黄车|购物车|左下角|右下角|点进|点开|下单|带走|直播间|进来|进店|领券|选尺码|评论区|留言|告诉我|聊聊|你会选|你站哪|你中招|你踩过|你还在|你选|你买过|你遇到过|你猜|你答|你第一眼|你有没有|你被/;
+  const WEAK_CTA_RE = /可以看看|了解一下|试试|看看/;
+  const QUESTION_RE = /[？?]|吗[，。！？?!]?$|呢[，。！？?!]?$|为什么|怎么|哪一|哪款|哪个|是不是|有没有|值不值|该不该|能不能|到底|谁懂|谁还/;
+  const CURIOSITY_RE = /原来|竟然|居然|没想到|真相|秘密|内行|很多人|都忽略|和你想|完全不一样|踩坑|少走|别再|别只看|不是.*才|不是.*越|凭什么|为什么|关键|藏|忽略|反常识/;
+  const IDENTITY_RE = /姐妹|宝妈|妈妈|学生|上班族|小个子|高个子|大码|小码|宽脚|瘦脚|扁平足|通勤|打工人|久站|久坐|熬夜|新手|敏感|干皮|油皮|男生|女生|老爸|长辈|中年|宿舍|旅行|健身|跑步|情侣|送人|礼物|送礼|油头|怕冷|怕热|干敏|痘肌|产后|孕期|儿童|宝宝|老人|久坐族|低头族/;
+  const SCENE_RE = /早上|下班|通勤|上班|上学|出门|约会|逛街|旅行|旅游|出差|运动|跑步|健身|久站|开车|骑车|雨天|下雨|下雪|冬天|夏天|春天|秋天|换季|空调房|居家|宿舍|办公室|厨房|户外|露营|带娃|开学|面试|见家长|婚礼|聚会/;
+  const RISKY_CLAIM_RE = /最|第一|唯一|顶级|天花板|绝对|100%|百分百|彻底|根治|治愈|永不|永久|保证|万能|闭眼入|无脑入|必买|必入|秒杀|全网最低|史上最低|最后\d|[0-9]+\s*万|销量|好评率|国家级|医用|神效|立竿见影|药/;
+  const VAGUE_RE = /^(好看|不错|很棒|很好|好用|便宜|划算|质量好|性价比高|值得买|推荐|必看|干货|分享|日常|记录|vlog)$/i;
+
+  function scoreTitle(raw, p) {
+    raw = trim(raw); p = p || parse({});
+    const text = raw.replace(/\s+/g, ''); const n = len(text);
+    const risks = riskOf(raw);
+    // 用户填写的字段以稍宽松的口径再命中一次（如「好！」后面跟标点、「同价位」等），避免逐字相等太死。
+    function hitField(v) { v = norm(v); return !!v && norm(raw).indexOf(v) >= 0; }
+    const has = {
+      product: !!(p.product && norm(raw).indexOf(norm(p.product)) >= 0),
+      audience: IDENTITY_RE.test(raw) || !!(p.audience && norm(raw).indexOf(norm(p.audience)) >= 0),
+      scene: SCENE_RE.test(raw) || !!(p.scene && norm(raw).indexOf(norm(p.scene)) >= 0),
+      pain: PAIN_RE.test(raw) || (!!p.pain && norm(raw).indexOf(norm(p.pain)) >= 0),
+      benefit: BENEFIT_RE.test(raw) || !!(p.result && norm(p.result) && norm(raw).indexOf(norm(p.result)) >= 0) || !!(p.point && norm(p.point) && norm(raw).indexOf(norm(p.point)) >= 0),
+      proof: PROOF_RE.test(raw) || !!(p.proof && norm(raw).indexOf(norm(p.proof)) >= 0),
+      cta: CTA_RE.test(raw),
+      question: QUESTION_RE.test(raw), curiosity: CURIOSITY_RE.test(raw),
+      price: /\d+(?:\.\d+)?\s*(?:元|块|折)|到手价|券后|页面价/.test(raw),
+      contrast: /先别|劝你|别急着|不是.*才|不是.*越|别看|别再|原来|竟然|居然|没想到|踩坑|少走|凭什么/.test(raw),
+      honest: /先别|劝你|大实话|不吹|讲清楚|说清楚|实拍|亲测|试穿|同机位|我挑|我选|我穿|我说|靠的是|问题可能出|差别就在/.test(raw),
+      list: /这[1-9一二三四五六七八九十](?:个|点|句|件|招|步|处|条)|[1-9一二两三四五六七八九十]\s*(?:个|点|句|件|招|步|处|条)(?:重点|细节|信号|特征|方法|动作|步骤|坑|误区|地方|理由|看点|卖点)/.test(raw)
+    };
+    has.product = has.product || hitField(p.product); has.audience = has.audience || hitField(p.audience); has.scene = has.scene || hitField(p.scene);
+    has.pain = has.pain || hitField(p.pain); has.benefit = has.benefit || hitField(p.point) || hitField(p.result); has.proof = has.proof || hitField(p.proof);
+    // 卖点是一个具体名词/短语且整句都在讲它（用户选的就是这个主卖点），命中即算卖点；不把空泛词当命中。
+    if (!has.benefit && p.point && norm(raw).length <= norm(p.point).length + 4) has.benefit = true;
+    const dims = {};
+    // 钩子 28：开头 1–2 秒靠什么让人停一下
+    let hook = 6;
+    if (has.contrast) hook += 14; else if (has.curiosity) hook += 11; else if (has.question) hook += 9; else if (has.pain) hook += 10; else if (has.audience || has.scene) hook += 5;
+    if (has.result && !has.pain) hook += 5;
+    if (has.pain && has.benefit) hook += 2;
+    if (/^[^，。！？]{0,10}[？?！!]/.test(raw)) hook += 3;
+    if (has.list) hook += 5;
+    if (has.contrast && (has.curiosity || has.pain)) hook += 3;
+    if (!has.product && !has.audience && !has.pain && !has.scene) hook = Math.min(hook, 6);
+    if (risks.some(function (r) { return /scarcity|price|absolute|health|proof|off|follow/i.test(r.id || ''); })) hook = Math.min(hook, 10);
+    dims.hook = clamp(hook, 0, 28);
+    // 人群/场景 14
+    let aud = 0; if (has.audience) aud += 9; if (has.scene) aud += 6; dims.audience = clamp(aud, 0, 14);
+    // 痛点/共鸣 14
+    let painScore = 0; if (has.pain) painScore += (has.audience || has.scene) ? 13 : 11; else if (has.contrast) painScore += 6; else if (has.question) painScore += 5;
+    dims.pain = clamp(painScore, 0, 14);
+    // 卖点/利益 24
+    let ben = 0;
+    const resHit = hitField(p.result);
+    const pointHit = hitField(p.point);
+    if (has.benefit) ben += 13;
+    if (resHit) ben += 5;
+    if (pointHit) ben += 4;
+    if (has.product) ben += 3;
+    if (has.pain && has.benefit) ben += 2;
+    if (has.contrast && has.benefit) ben += 1;
+    if (has.price && has.benefit) ben += 1;
+    if (!p.point && !p.result && has.benefit) ben = Math.min(ben, 12);
+    dims.benefit = clamp(ben, 0, 24);
+    // 可信/真人感 10：真实凭证、可核对细节、像朋友提醒的语气
+    let proof = 0; if (has.proof) proof += 7; if (/\d/.test(raw) && has.proof) proof += 3; if (has.honest) proof += 4; dims.proof = clamp(proof, 0, 10);
+    // 互动/记忆点 10
+    let cta = 0; if (has.cta) cta += 8; else if (WEAK_CTA_RE.test(raw)) cta += 5;
+    if (/评论区|留言|告诉我|你会选|你站哪|你站谁|你中招|你踩过|你还在|你选|你遇到过|你买过|你猜/.test(raw)) cta += 3;
+    if (has.question) cta += 4;
+    cta += Math.min(2, Math.max(0, n - 10) / 8);
+    dims.cta = clamp(cta, 0, 10);
+
+    // 长度：短视频标题/封面字 10–28 字最稳，过短信息少，过长折行被截
+    let lengthPenalty = 0;
+    if (n < 8) lengthPenalty = 18; else if (n < 12) lengthPenalty = 8; else if (n <= 30) lengthPenalty = 0; else if (n <= 40) lengthPenalty = 4; else lengthPenalty = 10;
+    // 风险：高危直接压低总分；中危小扣。生成稿里若还残留风险词，直接判定不可用（0 分），不靠扣分放行。
+    let riskPenalty = 0;
+    risks.forEach(function (r) { const lv = String(r.level || ''); if (/高/.test(lv)) riskPenalty += 22; else if (/中/.test(lv)) riskPenalty += 8; else riskPenalty += 3; });
+    riskPenalty = Math.min(55, riskPenalty);
+    if (risks.some(function (r) { return /高危/.test(String(r.level || '')); })) riskPenalty = Math.max(riskPenalty, 100);
+    // 空泛/模板句
+    let vaguePenalty = 0;
+    if (VAGUE_RE.test(text.replace(/[！!。.，,？?]+$/g, ''))) vaguePenalty = 20;
+    if (/^(震惊|重磅|炸裂|必看|天花板)/.test(raw)) vaguePenalty += 8;
+    if (/[\uFF01-\uFF5E]{1}/.test('') ) {}
+    // 堆卖点：同一句塞了3个以上「又/还/而且」并列或顿号列参数
+    const stackHit = (raw.match(/[、/]/g) || []).length >= 3 && raw.length > 26;
+    if (stackHit) vaguePenalty += 5;
+
+    // 像广告/王婆卖瓜：主语一上来就是品牌或商品+自夸形容词，缺少对话对象
+    let adPenalty = 0;
+    if (!has.pain && !has.audience && !has.question && /真该试试|就是让你|让感受明显不同|真的很重要|一定要把|只认/.test(raw)) adPenalty = 4;
+    if (/真正的|极致|完美|卓越|顶配|尊享|奢华|颠覆|革命性/.test(raw)) adPenalty += 8;
+    // 懒人表达：没有具体数字/时间/场景，只有「很好/不错/推荐」
+    let lazyPenalty = 0;
+    if (/(非常|十分|特别|超级|真心|强烈)(推荐|好用|舒服|好看|划算|值得)/.test(raw)) lazyPenalty += 6;
+    if (/(质量|品质)(很|非常)?好/.test(raw)) lazyPenalty += 5;
+    let total = dims.hook + dims.audience + dims.pain + dims.benefit + dims.proof + dims.cta - lengthPenalty - riskPenalty - vaguePenalty - adPenalty - lazyPenalty;
+    total = riskPenalty >= 100 ? 0 : clamp(Math.round(total * 10) / 10, 0, 100);
+    const band = total >= 82 ? '很像爆款' : total >= 68 ? '有爆款相' : total >= 52 ? '及格待改' : '容易划走';
+    const tone = total >= 82 ? 'green' : total >= 68 ? 'blue' : total >= 52 ? 'amber' : 'red';
+    const hookType = has.contrast ? 'contrast' : has.list ? 'listicle' : has.pain ? 'pain' : has.curiosity ? 'curiosity' : has.question ? 'question' : has.audience || /给|作为|真正懂/.test(raw) ? 'resonance' : has.scene ? 'scene' : has.benefit ? 'benefit' : 'none';
+
+    // 诊断：缺什么 + 怎么补
+    const gaps = [];
+    if (dims.hook < 18) gaps.push({ key: 'hook', title: '开头不够抓人', detail: '前几个字没有反差、好奇或痛点。把最反直觉的那句挪到最前面，别用「今天给大家分享」开场。' });
+    if (dims.audience < 6) gaps.push({ key: 'audience', title: '没点名人群或场景', detail: '补上「谁、在什么时候」：例如通勤族、小个子、宝妈、久站上班族，对号入座越快越好。' });
+    if (dims.pain < 6 && !has.contrast) gaps.push({ key: 'pain', title: '痛点不具体', detail: '别写「不舒服」，写成具体时刻：走两步就累、鞋底硬得像板砖、下班脱鞋才松口气。' });
+    if (dims.benefit < 13 && !/先别|劝你|别急|踩坑|避坑|看这|记住|少走/.test(raw)) gaps.push({ key: 'benefit', title: '卖点没落到结果', detail: '把参数翻译成用户感受：不是「EVA 中底」，而是「走一天脚底不酸」。' });
+    if (dims.proof < 4) gaps.push({ key: 'proof', title: '缺少可信依据或真人感', detail: '有真实检测/对比/试穿就说清楚；没有别编，用「我穿了多久」「同机位对比」这类真实细节，或把证据留在口播和画面里。' });
+    if (dims.cta < 5) gaps.push({ key: 'cta', title: '结尾没有互动或记忆点', detail: '标题结尾抛一个观众能回答的问题（你会选哪双/你踩过吗），或补一个站内动作（点左下角购物车/进直播间）。' });
+    if (lengthPenalty >= 8) gaps.push({ key: 'length', title: n < 12 ? '长度偏短，信息量不够' : '长度偏长，容易被折行截断', detail: n < 12 ? '至少给到人群/场景 + 钩子 + 卖点三个信息块。' : '压到 28 字内，把修饰词删掉，只留钩子和主卖点。' });
+    if (riskPenalty > 0) gaps.push({ key: 'risk', title: '有疑似限流/违规表达', detail: '标题里的绝对化、功效、价格或导流承诺会被平台重点看；用真实可举证的说法替换，别赌审核。' });
+    if (stackHit) gaps.push({ key: 'focus', title: '卖点堆太多', detail: '一条标题只打一个主卖点；其他卖点留给口播或第二版测试。' });
+    if (adPenalty >= 4) gaps.push({ key: 'ad', title: '有点像广告自夸', detail: '把「就是让你/真的很重要」换成对观众说的具体场景或问题，少一点王婆卖瓜。' });
+    if (lazyPenalty > 0) gaps.push({ key: 'lazy', title: '形容词太泛，缺具体信息', detail: '把「非常推荐/质量很好」换成一个能拍出来的细节、数字或场景。' });
+    const strengths = [];
+    if (has.contrast) strengths.push('有反差/劝退感，像真人而不是广告');
+    if (has.pain) strengths.push('痛点写得具体，用户容易对号入座');
+    if (has.audience) strengths.push('点明了人群，系统也更容易推给对的人');
+    if (has.scene) strengths.push('有具体场景，观众能自动代入');
+    if (has.benefit) strengths.push('卖点有画面或体感，不是干巴巴的参数');
+    if (has.proof) strengths.push('带了可核对的信息，不只是自夸');
+    if (has.honest) strengths.push('语气像懂行的朋友，不是硬广');
+    if (has.question) strengths.push('提问式结尾能带评论互动');
+    if (has.price && !risks.some(function (r) { return /price/i.test(r.id || ''); })) strengths.push('价格信息克制，没有虚假比价');
+    return { text: raw, charCount: n, score: total, band: band, tone: tone, hookType: hookType, hookLabel: (HOOK_LABEL[hookType] || {}).label || '未形成钩子', dimensions: DIMENSIONS.map(function (d) { return { key: d[0], title: d[1], score: dims[d[0]], maxScore: d[2] }; }), factors: has, risks: risks, riskPenalty: riskPenalty, lengthPenalty: lengthPenalty, vaguePenalty: vaguePenalty, adPenalty: adPenalty, lazyPenalty: lazyPenalty, gaps: gaps, strengths: strengths, hasStack: stackHit };
+  }
+  function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+
+  // ---- 主入口：给一组输入，生成并排序标题 ----
+  function generate(input) {
+    const p = parse(input);
+    if (!usable(p.product) && !usable(p.point) && !usable(p.pain)) return { error: '至少填「商品/品类」或「主卖点」或「目标人群痛点」中的一项，才能写出对题的标题。', items: [], total: 0, hooksUsed: 0, inputRisks: [], softened: [] };
+    const rawJoined = [p.product, p.point, p.audience, p.pain, p.result, p.scene, p.proof, p.price].filter(Boolean).join('，');
+    const inputRisks = uniq(riskOf(rawJoined).map(function (r) { return r.word; }));
+    const softened = uniq((rawJoined.match(/抗菌|抑菌|防臭|医用|矫形/g) || []));
+    // 用户填的卖点/结果/凭证里若有风险词或强功效词，先过统一词库清洗，再进标题；原始命中留给输入风险提示。
+    // 清洗后不成句的字段直接丢弃，不硬塞进标题。
+    const cleanInput = parse({
+      product: cleanField(p.product), point: cleanField(p.point), audience: cleanField(p.audience), pain: cleanField(p.pain),
+      result: cleanField(p.result), scene: cleanField(p.scene), proof: cleanField(p.proof), price: cleanField(p.price),
+      platform: p.platform
+    });
+    if (!usable(cleanInput.product) && /鞋|靴|拖|袜/.test(p.product)) cleanInput.product = '这双鞋';
+    const cands = candidates(cleanInput);
+    // 生成稿最后一道保险：还带任何风险词的条目不进结果（手写标题诊断可单独查原文风险）。
+    const scored = [];
+    cands.forEach(function (x, i) {
+      const s = scoreTitle(x.text, cleanInput);
+      if (s.risks.length || riskOf(x.why).length) return;
+      scored.push({ id: 'h' + i, text: s.text, hook: x.hook, why: x.why, score: s.score, band: s.band, tone: s.tone, hookType: s.hookType, hookLabel: s.hookLabel, risks: s.risks, gaps: s.gaps, strengths: s.strengths, dimensions: s.dimensions, charCount: s.charCount });
+    });
+    // 排序：高分在前；同分保留原顺序（钩子类型轮换，避免清一色）。
+    scored.sort(function (a, b) { return b.score - a.score; });
+    // 同一钩子最多保留 3 条，保证类型多样；每种钩子先保底 1 条最高分，再按分数补齐。
+    const counts = {}; const picked = [];
+    scored.forEach(function (x) { if (!counts[x.hook]) { counts[x.hook] = 1; picked.push(x); } });
+    scored.forEach(function (x) { if (picked.indexOf(x) >= 0) return; if ((counts[x.hook] || 0) < 3) { counts[x.hook] = (counts[x.hook] || 0) + 1; picked.push(x); } });
+    picked.sort(function (a, b) { return b.score - a.score; });
+    return { input: p, items: picked, total: picked.length, hooksUsed: uniq(picked.map(function (x) { return x.hook; })).length, inputRisks: inputRisks, softened: softened };
+  }
+  // ---- 诊断手写标题：直接给分 + 修改方向 + 可复制的改写建议 ----
+  function diagnoseTitle(raw, input) {
+    raw = trim(raw); if (!raw) return null;
+    const p = parse(input || {});
+    const s = scoreTitle(raw, p);
+    // 原文只用于诊断与风险提示，绝不原地改写；下面只给「往哪个方向改」和基于用户填写事实的重写草稿。
+    const own = {}; (s.dimensions || []).forEach(function (d) { own[d.key] = d.score; });
+    const suggestions = []; const fixes = [];
+    if (own.hook < 18) {
+      fixes.push({ key: 'hook', title: '开头换成钩子', detail: '把最有反差或最痛的那句提到最前面，前三五个字就让人停一下，别用「今天给大家分享」。' });
+      suggestions.push('把结尾最有反差的那句提到开头，前三五个字就要有信息。');
+    } else fixes.push({ key: 'hook', title: '保留现在的开头', detail: '开头已经有钩子，别再往上叠形容词，后面接具体信息或证据。' });
+    if (p.audience && norm(raw).indexOf(norm(p.audience)) < 0 && own.audience < 6) {
+      fixes.push({ key: 'audience', title: '开头点名人群', detail: '把「' + p.audience + '」放进开头，让对的人第一眼认领。' });
+    }
+    if (p.scene && norm(raw).indexOf(norm(p.scene)) < 0 && own.audience < 10) {
+      fixes.push({ key: 'scene', title: '补上使用场景', detail: '加一个具体时刻（' + p.scene + '），画面感马上出来，观众自动代入。' });
+    }
+    if (p.pain && norm(raw).indexOf(norm(p.pain)) < 0 && own.pain < 6) {
+      fixes.push({ key: 'pain', title: '把痛点写具体', detail: '加入「' + p.pain + '」，别只讲卖点，让用户先对号入座。' });
+    }
+    if (p.point && norm(raw).indexOf(norm(p.point)) < 0 && own.benefit < 13) {
+      fixes.push({ key: 'benefit', title: '把主卖点写进去', detail: '一条只打一个主卖点「' + p.point + '」，说清它带来的体感或结果。' });
+    }
+    if (p.result && norm(raw).indexOf(norm(p.result)) < 0 && own.benefit < 19) {
+      fixes.push({ key: 'result', title: '补一句用户想要的结果', detail: '把卖点翻译成用户能感到的好处：「' + p.result + '」，比只写参数更有画面。' });
+    }
+    if (own.proof < 4) {
+      fixes.push({ key: 'proof', title: '补可信依据或真人感', detail: p.proof ? '你填了真实凭证「' + p.proof + '」，可以放进标题；没有凭证就别编。' : '有真实试穿/实拍/检测就说清楚；没有别编，用「我穿了多久」「同机位对比」这类真实细节，或把证据留在口播和画面里。' });
+    }
+    if (own.cta < 5) {
+      fixes.push({ key: 'cta', title: '结尾抛个能接话的问题', detail: '用一句问句收尾（你会选哪双/你踩过这个坑吗），或补一个站内动作（点左下角购物车/进直播间）。' });
+    }
+    if (s.charCount > 30) fixes.push({ key: 'length', title: '再短一点', detail: '压到 28 字内：删掉形容词和重复信息，只留钩子 + 一个卖点。' });
+    if (s.charCount < 12) fixes.push({ key: 'length', title: '信息量偏少', detail: '至少给到人群/场景 + 钩子 + 卖点三个信息块，别只写一个商品名。' });
+    if (s.risks.length) fixes.push({ key: 'risk', title: '先处理疑似违规词', detail: '标红的绝对化、功效、价格或导流表达换成真实可举证的说法；这里只提示，不改你的原文。' });
+    if (!fixes.length) fixes.push({ key: 'keep', title: '结构已经完整', detail: '保留这个骨架，分别测反差、好奇、痛点三种开头，一次只换一个变量。' });
+    if (s.risks.length) suggestions.push('先处理标红的疑似违规词，换成真实可举证的说法。');
+    // 重写草稿：只用你填写的事实重新组装一句，不编数据；有风险就清掉或整句不出。
+    function cleanFact(v) { v = safeTitle(v || ''); return v && !riskOf(v).length ? v : ''; }
+    const fProduct = cleanFact(p.product), fPoint = cleanFact(p.point), fWho = cleanFact(p.audience), fPain = cleanFact(p.pain), fGood = cleanFact(p.result), fScene = cleanFact(p.scene), fProof = cleanFact(p.proof);
+    let rewrite = '';
+    if (fWho && fPain && fPoint && fGood) rewrite = fWho + '想' + resultPhrase(fGood) + '？别等' + fPain + '才换，' + pointPhrase(fPoint, fProduct) + '试试看';
+    else if (fWho && fPain && fPoint) rewrite = fWho + '是不是也' + fPain + '？' + pointPhrase(fPoint, fProduct) + '可以了解一下';
+    else if (fPain && fPoint && fGood) rewrite = fGood + '？' + fPain + '的话，先看' + pointPhrase(fPoint, fProduct);
+    else if (fPain && fPoint) rewrite = fPain + '？先看' + pointPhrase(fPoint, fProduct);
+    else if (fWho && fPoint) rewrite = fWho + '挑' + (fProduct || '这类东西') + '，先看' + pointPhrase(fPoint, fProduct);
+    else if (fWho && fPain) rewrite = fWho + '是不是也' + fPain + '？';
+    else if (fProduct && fPoint) rewrite = (fScene ? scenePhrase(fScene) + '，' : '') + '买' + fProduct + '先别急着下单：' + pointPhrase(fPoint, fProduct) + '适不适合你，看完再决定';
+    else if (fProof && fProduct && fPoint) rewrite = fProduct + '的' + pointPhrase(fPoint, fProduct) + '不是嘴上说：' + fProof;
+    if (rewrite) {
+      rewrite = stripEnd(safeTitle(rewrite));
+      const rr = scoreTitle(rewrite, p);
+      if (rr.risks.length || len(rewrite) < 10 || norm(rewrite) === norm(raw)) rewrite = '';
+      // 原标题本身已经不错时，只有重写草稿确实更高分才展示，避免「越改越差」。
+      else if (s.score >= 68 && rr.score <= s.score) rewrite = '';
+    }
+    const rewriteNote = rewrite ? (s.score >= 68 ? '原标题底子不错，这是另一种写法，可以两版一起测开头。' : '按你填写的真实信息重新组装，只换结构，不编事实；发布前请核对与实物一致。') : (s.score >= 68 && !s.risks.length ? '原标题结构已经不错，不硬改了；按下面方向换开头做 A/B 更稳。' : '先把上面缺的信息补进标题，再谈重写。');
+    if (!suggestions.length) suggestions.push('结构已经完整，可以只测开头钩子的不同写法（反差/好奇/痛点各一版）。');
+    return Object.assign({}, s, { advice: uniq(suggestions), fixes: fixes, rewrite: rewrite, rewriteNote: rewriteNote });
+  }
+  function dirLabel(key) { const d = DIRS.find(function (x) { return x[0] === key; }); return d ? d[1] : ''; }
+  return { VERSION: '1.0', HOOKS: HOOKS, HOOK_LABEL: HOOK_LABEL, DIRS: DIRS, scoreTitle: scoreTitle, generate: generate, diagnoseTitle: diagnoseTitle, safeTitle: safeTitle, parse: parse, riskOf: riskOf, riskList: riskOf };
+});
+
+</script>
+<script>
 window.QC_DATA = {"bootstrap":{"platform":"web","reviewItems":[{"name":"口播/字幕可读","id":"proof","hint":"人工确认转写、品牌名、卖点有没有听错"},{"hint":"对照原片确认上脚、对比、按压、全身、季节等画面证据","name":"画面动作已核对","id":"visual"},{"id":"trust","name":"信任状与商品页一致","hint":"销量、评价、检测、服务政策真实可举证"},{"hint":"小黄车/直播间/到手价/赠品口径一致","name":"CTA 与落地页一致","id":"cta"},{"id":"season","name":"季节与投放月匹配","hint":"按投放月份核对穿搭和季节词"},{"id":"bgm","name":"BGM 与授权已确认","hint":"人耳确认有没有垫乐，并核对商用授权"}],"terms":[{"bad":"最好 / 最佳 / 最强 / 第一 / 顶级 / 天花板 / 无敌 / 唯一 / 独家","why":"绝对化用语","good":"我自己穿下来更顺眼 / 同价位里比较满意 / 这双的版型我喜欢","level":"高危","group":"绝对化用语"},{"level":"高危","good":"我穿了两周的感受 / 正常走路不容易掉跟（需真实）","group":"绝对化用语","bad":"100% / 绝对 / 保证 / 永久 / 永不 / 零风险 / 无理由","why":"保证性承诺，无法证明"},{"why":"需资质且易误导","level":"高危","group":"绝对化用语","bad":"国家级 / 世界级 / 国际级 / 驰名商标 / 免检","good":"直接删掉，换成可验证的工艺/材质事实"},{"bad":"全网最低 / 最便宜 / 史低 / 骨折价 / 白菜价","why":"价格绝对化 + 虚假比价","good":"今天页面到手价 XX 元，活动以页面为准","group":"价格与促销","level":"高危"},{"level":"高危","bad":"显高 5 厘米 / 显脚小一整码 / 穿上瘦十斤","group":"效果承诺","why":"效果数值承诺，需实测依据","good":"同一机位对比：裤脚短了一截、鞋头看起来更收拢"},{"why":"普通鞋不得涉及疾病治疗或医疗用语（广告法第十七条）","level":"高危","bad":"治脚痛 / 矫正腿型 / 矫正足弓 / 防崴脚 / 医用 / 骨科推荐 / 促进血液循环","good":"走两步脚感软弹 / 鞋底能弯能压 / 日常通勤","group":"医疗与功效"},{"bad":"防滑到不会摔 / 绝对防滑 / 雨天随便跑","group":"效果承诺","good":"鞋底有纹路（有检测报告就按报告说防滑等级）","why":"安全保证，且需防滑等级检测依据","level":"高危"},{"bad":"最后 10 单 / 今天不买明天涨价 / 马上恢复原价","why":"虚假限时限量","level":"高危","good":"活动页显示活动到今天 24 点（截图留存）","group":"价格与促销"},{"why":"诱导互动，尤其以优惠/发货资格为条件","group":"互动与导流","level":"高危","bad":"点关注才领券 / 点亮小红心 / 评论区扣 1 才能领券","good":"点左下角小黄车，价格和库存看页面"},{"bad":"加微信 / 私信我 / 去我的主页店铺买 / 加 QQ 群","good":"只引导站内小黄车 / 直播间","why":"诱导站外/私下交易","level":"高危","group":"互动与导流"},{"group":"背书与比较","good":"用真实的达人合作授权 / 真实评价截图，没有就不说","level":"高危","why":"无授权或无事实依据的背书","bad":"全网都在穿 / 明星同款 / XX 明星推荐"},{"group":"医疗与功效","bad":"包过 / 稳赚 / 无副作用 / 纯天然 / 抗癌 / 降血压","level":"高危","why":"医疗/金融/虚假宣称","good":"这类商品/视频直接不使用"},{"good":"直接换正常表达；观众也更容易看懂","level":"高危","group":"互动与导流","why":"可能被认定为恶意规避平台审核","bad":"谐音字 / 拼音缩写 / 错别字 / 贴纸遮挡"},{"group":"体验与对比","bad":"软到能对折 180° / 万能百搭 / 不磨脚 / 不挤脚","good":"先真折一次，按实际角度说「鞋底能弯能压」；按实际穿搭展示","level":"中风险","why":"夸大演示或绝对化体验，个体差异大"},{"level":"中风险","group":"体验与对比","why":"视觉效果承诺，无对比易被质疑","bad":"显瘦 / 显腿长 / 拉长 10 厘米","good":"同一机位左右脚对比：裤脚到鞋面的距离短一些、线条更顺"},{"good":"秋季想找应季款的，可以看看这双（按真实季节和穿搭说）","why":"绝对化/冲动引导","bad":"秋季新款必入 / 今年秋天一定要买","level":"中风险","group":"体验与对比"},{"level":"中风险","why":"若无真实库存就是虚假稀缺","bad":"过几天就没了 / 库存告急","group":"价格与促销","good":"页面显示库存多少就是多少；不口播「只剩 X 双」"},{"bad":"爆卖 10 万双 / 好评率 99% / 评论区 800 条说显脚小","why":"必须真实、可举证、与商品页一致","good":"只说能拿出截图的数字，并标出处/日期","group":"背书与比较","level":"中风险"},{"why":"虚构原价/虚构优惠","good":"只报当前页面价，或按平台规则展示划线价","group":"价格与促销","bad":"原价 599 今天 99","level":"中风险"},{"why":"拉踩其他品牌，易构成不正当竞争","level":"中风险","group":"体验与对比","bad":"别的鞋都臭脚 / 都崴脚 / 都显腿粗","good":"只对比自己的两只脚 / 两双鞋"},{"level":"类目注意","why":"鞋靴服饰材质虚假高发","good":"超纤、PU、合成革按商品参数说，与商品页一致","bad":"头层牛皮 / 真皮（不是真皮时）","group":"服饰鞋包类目"},{"group":"服饰鞋包类目","bad":"抗菌 / 防臭 / 防滑等级（无检测报告）","good":"有报告就按报告口径说，不扩大适用范围","why":"功能宣称需检测依据","level":"类目注意"},{"level":"类目注意","bad":"穿上一定显高 / 效果人人都一样","why":"脚型、袜厚、裤长都会影响效果","good":"字幕打「个人试穿感受，效果因脚型/搭配不同有差异」","group":"服饰鞋包类目"}],"version":"1.0.0","tagline":"本地离线 · 零 Token","defaultBrief":{"proof":"","liveRoom":"","promo":"","goal":"","topSellingPoint":"","productName":"","directedTo":"","targetAudience":"","category":"","price":""},"backendFields":[{"label":"曝光","key":"impressions"},{"key":"spend","label":"消耗（元）"},{"key":"clicks","label":"点击次数"},{"key":"views3s","label":"3 秒完播次数"},{"key":"ctr","label":"CTR（%）可留空"},{"key":"cvr","label":"下单转化率（%）可留空"},{"key":"orders","label":"订单数"},{"key":"gmv","label":"成交 GMV（元）"},{"label":"ROI 可留空","key":"roi"},{"label":"退货率（%）","key":"refunds"},{"key":"aov","label":"客单价（元）可留空"}],"framework":[{"maxScore":25,"items":[{"name":"钩子类型明确","hint":"属于九式之一：价格利益/身份推荐/直击人群/直陈痛点/直陈效果/引发好奇/提出疑问/正话反说/塑造情绪","id":"A1"},{"id":"A2","hint":"前 3 秒说出人群、痛点、效果、价格或悬念中的至少一项","name":"3 秒内出信息"},{"id":"A3","hint":"3 秒内让用户知道「这是什么、卖给谁」","name":"产品/人群前置"},{"hint":"画面冲击、对比、动作变化、大字幕或强语气，不是静态平铺","id":"A4","name":"视听抓手"},{"name":"与后续卖点一致","id":"A5","hint":"开头承诺的内容，中段或结尾有画面兑现，不做标题党"}],"title":"黄金 3 秒钩子","color":"green","id":"A"},{"title":"痛点与卖点","items":[{"hint":"有具体人群、场景、细节，不是「很多人都有困扰」","id":"B1","name":"痛点具体可感知"},{"id":"B2","name":"卖点清晰单一主线","hint":"主卖点前置，单条不超过 1–2 个核心卖点"},{"hint":"外观/材料/工艺/功能/价格/场景/方法/地域/人群/背书/情怀/稀缺","id":"B3","name":"至少覆盖 1 类卖点"},{"name":"利益点翻译","id":"B4","hint":"说用户能得到什么，有 FAB 或场景化表达"},{"name":"有对比/演示/证据","hint":"使用前后、实验、实测、数据、成分、工艺等可验证呈现","id":"B5"}],"id":"B","maxScore":25,"color":"blue"},{"title":"信任背书","maxScore":15,"color":"purple","items":[{"id":"C1","name":"有具体信任状","hint":"销量、评价、专家/明星/达人、检测报告、工厂实力、真实用户见证"},{"name":"信任状可验证","id":"C2","hint":"有数字、画面、实测、资质等，不是空口说「很好用」"},{"id":"C3","hint":"出镜人、场景、话术与产品匹配，不像硬广","name":"身份/场景可信"}],"id":"C"},{"items":[{"hint":"告诉用户下一步：点购物车/进直播间/领券/下单","id":"D1","name":"有明确 CTA"},{"hint":"优惠、赠品、价格锚点、限时等临门一脚，必须真实","id":"D2","name":"利益点收口"},{"id":"D3","hint":"结尾再次点名人群，或用从众/身份理由增强决策","name":"人群/从众/身份强化"},{"name":"与开头呼应","id":"D4","hint":"开头承诺的钩子在结尾被接住，不悬空"}],"color":"amber","id":"D","title":"结尾转化引导","maxScore":20},{"items":[{"hint":"短视频一般 15–30 秒；讲解型可 30–60 秒，不拖沓","id":"E1","name":"时长与信息密度匹配"},{"name":"节奏有起伏","hint":"有转折、情绪变化、画面变化，不是一镜到底平铺","id":"E2"},{"id":"E3","name":"字幕/收音/画面清晰","hint":"关键信息有字幕强化，人声清楚，画面不糊不抖，音频不触顶"}],"id":"E","color":"teal","title":"节奏与制作","maxScore":15}],"termGroups":["全部","互动与导流","价格与促销","体验与对比","医疗与功效","服饰鞋包类目","效果承诺","绝对化用语","背书与比较"],"appName":"老文","defaultMonth":12,"lowScore":{"redFlags":["靠绝对化、医疗功效、虚假限时等违规话术起量：可能短暂有量，但下架、扣分、封户风险高，不能模仿","只靠低价亏损换量：停投就归零，不算可复制爆款","高曝光但高退货、差评集中在「不显高/不软/磨脚」：内容和实物不符，越爆越危险","低分素材爆了却不知道原因：把偶然当方法，复制十条大概率失败"],"core":"规则分测的是「内容结构符合度」，不是千川的流量分配公式。低分说明这条素材在公开方法论里有短板，说明不了它一定没量、没转化，更说明不了它一定跑不过高分素材。","decisions":[{"tone":"green","signal":"低分 + 高消耗 + 高 ROI","meaning":"素材对路，结构分不是瓶颈","action":"不要先大改；保留版本，复制变量做 A/B，逐步加预算"},{"tone":"red","meaning":"只是买到了量，没买到生意","signal":"低分 + 高消耗 + 低 ROI","action":"先停或压价；查是钩子带来错人群，还是缺信任/CTA 导致不转化"},{"meaning":"前 3 秒和画面有效，承接/信任不足","signal":"低分 + 高 CTR + 低转化","action":"优先补价格锚点、真实信任状、明确 CTA 与商详一致","tone":"amber"},{"tone":"blue","signal":"低分 + 低消耗 + 高转化","action":"检查出价、定向是否过窄、素材同质；可小幅提价并复制素材","meaning":"人群很准但拿量能力弱"},{"action":"立即核对口播里的功效、效果、耐用等承诺与实物是否相符；不符就改口播或删承诺，别继续放大","tone":"red","signal":"低分 + 高曝光 + 高退货/差评","meaning":"体验宣称和实物不符"},{"tone":"blue","action":"别只改内容；调出价、定向、素材首发和商品承接","meaning":"结构好但出价/人群/竞争不匹配","signal":"高分 + 低消耗"}],"reasons":[{"detail":"前 3 秒钩子特别抓人、画面冲击强、价格利益极大、或商品本身是爆品时，用户会因为一个理由停下来并下单；信任状、CTA、季节等分项缺失未必致命。","icon":"bolt.fill","title":"单点极强，能压过多点缺失","color":"amber"},{"detail":"千川看的是曝光后的点击、转化、ROI 与出价竞争力。素材只影响点击率和转化倾向；出价高、定向准、账户模型成熟、竞争环境松，低分素材也能拿到量。","icon":"chart.line.uptrend.xyaxis","title":"平台是竞价系统，不按内容分给量","color":"blue"},{"icon":"hand.thumbsup.fill","color":"green","detail":"过度精致的广告片容易被划走；手机随手拍、真实上脚、口播像朋友分享，可能比高分模板更可信、点击率更高。真实的生活现场、连续动作和自然口播，往往比精致广告更让人愿意停下。","title":"真实感 / 素人感反而加分"},{"icon":"person.2.fill","title":"收割的是低决策人群","color":"purple","detail":"老客、再营销人群、搜索/比价意图强的人，本来就知道要买什么，不需要完整信任状和 CTA；他们看价格、看款式、看商品页就下单。"},{"icon":"shippingbox.fill","title":"商品力、价格、直播间在兜底","detail":"商品评分高、评价多、到手价有优势、直播间承接强、主播能补讲，会补上短视频结构缺的信任和转化。素材低分但货盘强，是常见的「低分爆款」。","color":"teal"},{"icon":"sparkles","detail":"平台鼓励首发、低同质素材。同一套结构，先发、原创、画面少见，可能先吃到探索流量；跟拍同质素材即使结构完整也会被降权。","color":"blue","title":"首发 / 原创度 / 新鲜度红利"},{"color":"muted","title":"框架本身是公开方法汇总，不是官方标准","detail":"这套 100 分表来自行业方法论和公开资料，权重、分项、扣分都有主观成分。它适合查漏，不适合当作流量真值；漏掉某几项不等于用户不买。","icon":"doc.text.magnifyingglass"},{"icon":"waveform.path.ecg","color":"amber","detail":"小预算偶然爆、大促节点、达人带量、直播间同步起量、投手操作，都会让一条低分素材看起来「爆了」。要看可复制的有效转化，而不是单条曝光或偶然 GMV。","title":"样本与归因噪音"}],"conditions":["价格或福利明显低于用户预期（真实可兑现）","商品本身是爆品：评价多、评分高、款式正中趋势","前 3 秒有一个特别强的钩子或强视觉画面","素材首发、原创、低同质，吃到探索流量","定向非常准，只投本来就想要的人群","直播间/店铺承接强，能补信任状和 CTA","投手出价、预算、ROI 目标匹配当前阶段","低预算冷启动试错，先要点击和首批订单"]},"ok":true}};
 </script>
 <script>
@@ -3624,6 +4238,19 @@ window.QC_DATA = {"bootstrap":{"platform":"web","reviewItems":[{"name":"口播/�
         if (url === '/api/prompt-optimizer/diagnose' && method === 'POST') { return resolve(clone(S.diagnoseDTO(optimizerRequest(body).input))); }
         // ---- 后台复盘 ----
         if (url === '/api/backend/analyze' && method === 'POST') { return resolve(clone(O.analyze((body && body.metrics) || {}, (body && body.brief) || {}))); }
+        // ---- 写标题（纯本地规则，不联网） ----
+        if (url === '/api/headline/generate' && method === 'POST') {
+          if (!window.QCHeadline) throw httpError(400, '标题引擎没有加载成功，请刷新页面重试。');
+          var hg = window.QCHeadline.generate((body && body.input) || {});
+          if (hg.error) throw httpError(400, hg.error);
+          return resolve(clone(hg));
+        }
+        if (url === '/api/headline/diagnose' && method === 'POST') {
+          if (!window.QCHeadline) throw httpError(400, '标题引擎没有加载成功，请刷新页面重试。');
+          var ht = String((body && body.title) || '').trim();
+          if (!ht) throw httpError(400, '先把写好的标题贴进输入框，再点「诊断标题」。');
+          return resolve(clone(window.QCHeadline.diagnoseTitle(ht, (body && body.input) || {})));
+        }
         // ---- 版本库：只存在当前浏览器 localStorage ----
         if (url === '/api/versions') {
           var list = versionsLoad();
@@ -3963,7 +4590,7 @@ window.QC_ACCESS_CFG = { endpoint: 'https://laowen-access.d1-manmanlai.workers.d
   // ---------------------------------------------------------------------------
   const TABS = [
     ['detect', '拍前检测'], ['publish', '发布自查'], ['boost', '低分也能爆？'], ['reverse', '反推提示词'],
-    ['rewrite', '改稿'], ['copydoc', '文案诊断'], ['promptdoc', '提示词诊断']
+    ['rewrite', '改稿'], ['copydoc', '文案诊断'], ['promptdoc', '提示词诊断'], ['headline', '写标题']
   ];
   const OWNER_TAB = ['access', '访问记录'];
   // 访问记录是隐藏入口：不出现在导航里，只有输入正确的暗号数字（或在 Mac 本机用暗号）才会打开。
@@ -4072,7 +4699,7 @@ window.QC_ACCESS_CFG = { endpoint: 'https://laowen-access.d1-manmanlai.workers.d
     if (['green', 'blue', 'amber', 'red', 'purple', 'teal'].includes(t)) return t;
     return '';
   }
-  const PAGE_ICONS = { '拍前检测': 'detect', '发布自查': 'publish', '低分也能爆？': 'boost', '反推提示词': 'reverse', '改稿': 'rewrite', '文案诊断': 'copydoc', '提示词诊断': 'promptdoc' };
+  const PAGE_ICONS = { '拍前检测': 'detect', '发布自查': 'publish', '低分也能爆？': 'boost', '反推提示词': 'reverse', '改稿': 'rewrite', '文案诊断': 'copydoc', '提示词诊断': 'promptdoc', '写标题': 'headline' };
   function sectionHeader(title, sub) { return `<div class="page-head"><span class="page-ic">${icon(PAGE_ICONS[title] || 'spark')}</span><div><h1 class="page-title">${esc(title)}</h1>${sub ? `<p class="page-sub">${esc(sub)}</p>` : ''}</div></div>`; }
   const H = () => (typeof window !== 'undefined' && window.QCHumanizer) ? window.QCHumanizer : null;
   function currentSubject() { return (brief && (brief.category || '') + ' ' + (brief.productName || '')) || ''; }
@@ -4175,6 +4802,7 @@ window.QC_ACCESS_CFG = { endpoint: 'https://laowen-access.d1-manmanlai.workers.d
     rewrite: 'M4 6h10M4 12h7M4 18h5M15 10l3-3 3 3-6 6H12v-3z',
     copydoc: 'M6 3h9l3 3v15H6zM9 11h6M9 15h6M9 7h3',
     promptdoc: 'M4 7h4v4H4zM12 13h4v4h-4zM8 9l4 4M20 7h-4v4h4z',
+    headline: 'M4 6h16v9H10l-5 4v-4H4zM8 9h8M8 12h5M18 3l1 2 2 1-2 1-1 2-1-2-2-1 2-1z',
     access: 'M12 3l7 3v6c0 5-3 8-7 9-4-1-7-4-7-9V6z',
     play: 'M8 5l11 7-11 7z', mic: 'M12 3a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM5 11a7 7 0 0 0 14 0M12 18v3',
     image: 'M4 5h16v14H4zM8 10a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zM4 16l5-4 4 3 3-2 4 3',
@@ -4184,6 +4812,7 @@ window.QC_ACCESS_CFG = { endpoint: 'https://laowen-access.d1-manmanlai.workers.d
     clock: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2',
     check: 'M5 12l4 4 10-10', warn: 'M12 4l9 16H3zM12 10v4M12 17v.5', shield: 'M12 3l7 3v6c0 5-3 8-7 9-4-1-7-4-7-9V6z',
     copy: 'M9 9h10v11H9zM5 5h10v2M5 5v11h2', refresh: 'M20 11a8 8 0 1 0-2 6M20 4v7h-7', trash: 'M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13M10 11v6M14 11v6',
+    edit: 'M4 20h4L19 9l-4-4L4 16zM13 7l4 4', quote: 'M5 6h6v6H7a4 4 0 0 0 4 4M13 6h6v6h-4a4 4 0 0 0 4 4',
     film: 'M4 5h16v14H4zM4 9h16M4 15h16M8 5v4M16 5v4M8 15v4M16 15v4', upload: 'M12 16V4M7 9l5-5 5 5M4 20h16',
     target: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z', fire: 'M12 3c1 4 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-5 0 2 1 3 2 3 0-3 0-5 1-8z',
     eye: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z', chat: 'M4 5h16v11H9l-5 4zM8 9h8M8 12h5',
@@ -4191,7 +4820,7 @@ window.QC_ACCESS_CFG = { endpoint: 'https://laowen-access.d1-manmanlai.workers.d
     arrow: 'M5 12h14M13 6l6 6-6 6', plus: 'M12 5v14M5 12h14', close: 'M6 6l12 12M18 6L6 18', lock: 'M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3'
   };
   function icon(name, cls = '') { return `<svg class="ic ${cls}" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="${ICONS[name] || ICONS.spark}"/></svg>`; }
-  const TAB_ICONS = { detect: 'detect', publish: 'publish', boost: 'boost', reverse: 'reverse', rewrite: 'rewrite', copydoc: 'copydoc', promptdoc: 'promptdoc', access: 'access' };
+  const TAB_ICONS = { detect: 'detect', publish: 'publish', boost: 'boost', reverse: 'reverse', rewrite: 'rewrite', copydoc: 'copydoc', promptdoc: 'promptdoc', headline: 'headline', access: 'access' };
 
   // ---------------------------------------------------------------------------
   // 导航
@@ -4217,6 +4846,7 @@ window.QC_ACCESS_CFG = { endpoint: 'https://laowen-access.d1-manmanlai.workers.d
     else if (id === 'reverse') enterReverse();
     else if (id === 'copydoc') renderCopyDoc();
     else if (id === 'promptdoc') renderPromptDoc();
+    else if (id === 'headline') renderHeadline();
     else if (id === 'access') enterAccess();
   }
 
@@ -5208,6 +5838,129 @@ window.QC_ACCESS_CFG = { endpoint: 'https://laowen-access.d1-manmanlai.workers.d
     catch (e) { promptDocState.error = e.message || String(e); }
     promptDocState.loading = false; renderPromptDoc();
   }
+  // ---------------------------------------------------------------------------
+  // 写标题 · 爆款钩子工坊（纯本地规则；不调模型、不联网、不耗 Token）
+  // 输入只来自用户：商品/卖点/人群/痛点/结果/场景/凭证/价格；没填的不编。
+  // ---------------------------------------------------------------------------
+  const HL_FIELDS = [
+    ['product', '商品 / 品类', '鞋款、品类，如 德训鞋、通勤皮鞋', 'short'],
+    ['point', '主卖点（只打一个）', '鞋底软弹 / 飞织透气 / 加绒保暖 / 防滑纹路', 'short'],
+    ['audience', '目标人群', '小个子女生 / 通勤上班族 / 后厨久站的人', 'short'],
+    ['pain', '用户痛点（具体时刻）', '走两步就累 / 脱鞋有味道很尴尬 / 雨天裤脚湿', 'short'],
+    ['result', '他想要的结果', '走一天脚不酸 / 一整天干爽 / 站一天脚底稳', 'short'],
+    ['scene', '使用场景', '上班通勤 / 夏天出门 / 下雨天跑单', 'short'],
+    ['proof', '真实凭证（没有留空）', '实测30天 / 同机位对比 / 检测报告编号 · 别编', 'short'],
+    ['price', '真实到手价（没有留空）', '只写商品页真实价格，如 129元', 'short']
+  ];
+  const headlineState = { fields: {}, items: [], total: 0, hooksUsed: 0, inputRisks: [], softened: [], error: '', filter: 'all', myTitle: '', diag: null, diagError: '' };
+  function hlEngine() { return (typeof window !== 'undefined' && window.QCHeadline) ? window.QCHeadline : null; }
+  function hlInput() { const o = {}; HL_FIELDS.forEach(([k]) => { o[k] = headlineState.fields[k] || ''; }); return o; }
+  function hlTone(t) { return ({ green: 'green', blue: 'blue', amber: 'amber', red: 'red', purple: 'purple', teal: 'teal' }[String(t || '')] || 'blue'); }
+  function hlWhy(h) { const e = hlEngine(); const m = e && e.HOOK_LABEL ? e.HOOK_LABEL[h] : null; return m || { label: h || '爆款钩子', icon: 'spark', tone: 'blue', why: '' }; }
+  function hlIconName(n) { return ICONS[n] ? n : 'spark'; }
+  // 只保留用户填写的字段；默认全部空白，不预置任何测试商品/文案。
+  function hlLoad() {
+    if (headlineState._loaded) return;
+    headlineState._loaded = true;
+    const saved = recall('headline_fields', null);
+    if (saved && typeof saved === 'object') { HL_FIELDS.forEach(([k]) => { if (typeof saved[k] === 'string') headlineState.fields[k] = saved[k]; }); }
+    const my = recall('headline_my', ''); if (typeof my === 'string') headlineState.myTitle = my;
+  }
+  function hlSaveFields() { remember('headline_fields', hlInput()); }
+  function renderHeadline() {
+    hlLoad();
+    const el = $('#page-headline'); if (!el) return;
+    const eng = hlEngine();
+    let html = sectionHeader('写标题', '给我鞋子的卖点和痛点，按爆款钩子出一组标题；也能给你写好的标题挑挑刺。');
+    if (!eng) { el.innerHTML = `<div class="stack">${html}${notice('标题引擎没有加载成功，请刷新页面重试。', 'red')}</div>`; return; }
+    // 输入区：默认空白
+    html += `<div class="card hl-form"><div class="card-title">${icon('edit')} 先填你手上真实有的 <span class="sub">只填 2–3 项也能出；没填的不会编；都不联网、不耗 Token</span></div><div class="hl-grid">`;
+    HL_FIELDS.forEach(([k, label, ph]) => {
+      const v = headlineState.fields[k] || '';
+      html += `<div class="field hl-field ${['point', 'pain', 'audience', 'product'].includes(k) ? 'key' : ''}"><label for="hl_${k}">${esc(label)}</label>${input('hl_' + k, v, '', ph)}</div>`;
+    });
+    html += `</div><div class="row" style="margin-top:10px"><button class="btn primary" id="hlRun" type="button">${icon('spark')} 生成标题</button><button class="btn small" id="hlClear" type="button">${icon('trash')} 清空</button><span class="spacer"></span><span class="hint-line">${icon('shield')} 生成稿自动避开高风险承诺；不写“最/第一/保证/治”这类话</span></div>`;
+    if (headlineState.error) html += `<div class="notice red" style="margin-top:8px">${esc(headlineState.error)}</div>`;
+    if ((headlineState.inputRisks || []).length) {
+      html += `<div class="notice amber" style="margin-top:8px">${icon('warn')} 你填的内容里有疑似违规或绝对化表达：<b>${esc(headlineState.inputRisks.join('、'))}</b>。已从标题里拦截，不会照搬到生成稿${(headlineState.softened || []).length ? '；其中「' + esc(headlineState.softened.join('、')) + '」属于高风险功效词，已整词拿掉，换成可核对的结构/材质说法' : ''}。发布前请按实物和平台规则再核一遍。</div>`;
+    }
+    html += `</div>`;
+    // 结果区
+    if (!headlineState.total) {
+      html += `<div class="card hl-empty"><div class="card-title">${icon('headline')} 标题会出现在这里</div>${empty('填上「商品/品类 + 主卖点 + 人群或痛点」任意两三项，点「生成标题」。每条都会带钩子类型、结构分和“为什么这么写”，点开才看细节。')}<div class="hl-hooks-preview">${eng.HOOKS.map((h) => `<span class="pill ${h[3]}">${icon(hlIconName(h[2]))} ${esc(h[1])}</span>`).join('')}</div><div class="hint-line" style="margin-top:8px">9 类钩子：${esc(eng.HOOKS.map((h) => h[1]).join(' / '))}。标题是待测试的草稿，不是流量保证；分数只衡量标题结构。</div></div>`;
+    } else {
+      const hooks = [['all', '全部', 'spark']].concat(eng.HOOKS.map((h) => [h[0], h[1], h[2]]));
+      const counts = {}; headlineState.items.forEach((it) => { counts[it.hook] = (counts[it.hook] || 0) + 1; });
+      html += `<div class="card hl-results"><div class="row"><div class="card-title" style="margin:0">${icon('spark')} 给你出了 ${headlineState.total} 条 <span class="sub">覆盖 ${headlineState.hooksUsed} 类钩子 · 按结构分从高到低 · 点卡片看详情 / 复制</span></div><span class="spacer"></span>${pill('全部过风险过滤', 'green')}</div>`;
+      html += `<div class="chips hl-filters">${hooks.map(([id, label, ic]) => `<button type="button" class="chip ${headlineState.filter === id ? 'active' : ''}" data-hl-filter="${esc(id)}">${icon(hlIconName(ic))} ${esc(label)}${id === 'all' ? ` ${headlineState.items.length}` : (counts[id] ? ` ${counts[id]}` : '')}</button>`).join('')}</div>`;
+      const list = headlineState.items.filter((it) => headlineState.filter === 'all' || it.hook === headlineState.filter);
+      if (!list.length) html += empty('这类钩子这次没生成出合适的；换个筛选或补一项真实信息。');
+      html += `<div class="hl-list">${list.map((it) => hlCard(it)).join('')}</div>`;
+      html += `<div class="hint-line" style="margin-top:8px">${icon('eye')} 想要更多：优先补「真实凭证」（实测/对比/报告）和「真实到手价」，标题会更有可信度；没有就留空，不要编。分数是标题结构启发式评分，不等于播放量或转化。</div></div>`;
+    }
+    // 手写标题体检
+    html += `<div class="card hl-diag"><div class="card-title">${icon('wrench')} 已有标题？贴进来体检 <span class="sub">看分值、钩子类型、缺哪一味、哪里可能限流；原文不会被改</span></div>`;
+    html += `<div class="row" style="align-items:flex-end"><div class="grow"><div class="field"><label for="hlMyTitle">你写好的标题</label>${input('hlMyTitle', headlineState.myTitle, 'hl-title-input', '把准备发的那句标题贴这里，可同时填上面的商品信息让诊断更准', 'autocomplete="off"')}</div></div><button class="btn primary" id="hlDiagBtn" type="button">${icon('mic')} 诊断标题</button></div>`;
+    if (headlineState.diagError) html += `<div class="notice red" style="margin-top:8px">${esc(headlineState.diagError)}</div>`;
+    if (headlineState.diag) html += hlDiagHtml(headlineState.diag);
+    html += `</div>`;
+    html += details('标题口径与边界（点开看）', `<div class="stack" style="gap:6px">${bullet('钩子类型与结构参考公开的短视频/信息流标题写法：人群 + 痛点或场景 + 方案 + 利益 + 证据/信任 + 互动或行动；9 类钩子只是写法工具，不是平台官方标准。', 'blue')}${bullet('生成稿只重组你填写的信息；绝不编销量、检测、认证、价格或“治疗/根治/100%/最”等承诺。', 'amber')}${bullet('风险词会统一过本地敏感词库：输入里的绝对化、功效、价格、导流表达会被拦截或整句丢弃，不出现在标题里。', '')}${bullet('同一标题不同账号、素材、出价、承接都会影响结果；建议一次只换开头钩子做 A/B，别一天改五版。', '')}${bullet('标题长度建议控制在 12–28 字，封面/信息流折行更少。', '')}</div>`, { quiet: true });
+    el.innerHTML = `<div class="stack">${html}</div>`;
+    bindHeadline();
+  }
+  function hlCard(it) {
+    const m = hlWhy(it.hook); const dims = it.dimensions || [];
+    const riskBadge = (!it.risks || !it.risks.length) ? `<span class="pill green">${icon('shield')} 无风险词</span>` : `<span class="pill red">${icon('warn')} 含风险</span>`;
+    const detail = `<div class="stack" style="gap:7px"><div class="hl-why">${icon(hlIconName(m.icon))} <b>为什么这么写：</b>${esc(it.why || m.why || '')}</div><div class="hl-dims">${dims.map((d) => `<div class="hl-dim"><span class="hl-dim-k">${esc(d.title)}</span><span class="hl-dim-bar"><i class="${d.score / d.maxScore >= 0.72 ? 'green' : d.score / d.maxScore >= 0.45 ? 'blue' : 'amber'}" style="width:${Math.round(d.score / d.maxScore * 100)}%"></i></span><span class="hl-dim-v">${round1(d.score)}/${d.maxScore}</span></div>`).join('')}</div>${(it.strengths || []).length ? `<div class="hl-tags">${it.strengths.map((s) => `<span class="lw-tag green">${esc(s)}</span>`).join('')}</div>` : ''}${(it.gaps || []).length ? `<div class="hl-gaps"><div class="tiny muted" style="font-weight:700;margin-bottom:3px">还能往上补的：</div>${it.gaps.map((g) => `<div class="hl-gap"><b>${esc(g.title)}</b>：${esc(g.detail)}</div>`).join('')}</div>` : `<div class="lw-pass">${icon('check')} 结构已经比较完整，可以直接拿去测。</div>`}</div>`;
+    return `<div class="hl-card"><div class="hl-card-main"><div class="hl-card-text">${esc(it.text)}</div><div class="hl-card-meta"><span class="pill ${hlTone(m.tone)}">${icon(hlIconName(m.icon))} ${esc(m.label || it.hookLabel)}</span><span class="pill ${hlTone(it.tone)}">${icon('boost')} 结构分 ${round1(it.score)} · ${esc(it.band)}</span><span class="pill">${it.charCount} 字</span>${riskBadge}</div></div><div class="hl-card-act"><button class="btn small primary" type="button" data-hl-copy="${esc(it.text)}">${icon('copy')} 复制</button></div></div><details class="hl-more"><summary>${icon('eye')} 为什么这么写 · 分数明细${(it.gaps || []).length ? ` · ${(it.gaps || []).length} 个可补点` : ''}</summary>${detail}</details></div>`;
+  }
+  function hlDiagHtml(d) {
+    const tone = hlTone(d.tone); const m = hlWhy(d.hookType);
+    const riskHtml = (d.risks || []).length ? `<div class="notice red" style="margin-top:8px">${icon('warn')} 疑似限流/违规表达（只提醒，不改原文）：<b>${esc(d.risks.map((r) => r.word + (r.level ? '（' + r.level + '）' : '')).join('、'))}</b></div>` : `<div class="pill green" style="margin-top:8px">${icon('shield')} 没扫到明显风险词 · 规则初筛不等于平台审核</div>`;
+    let html = `<div class="hl-diag-body"><div class="hl-diag-head"><div class="score-badge sm bg-${tone}"><span class="num tone-${tone}">${round1(d.score)}</span><span class="side"><span class="den">/ 100</span><span class="band tone-${tone}">${esc(d.band)}</span></span></div><div class="grow"><div class="row" style="gap:6px">${pill('主钩子：' + (m.label || d.hookLabel), m.tone)}${pill(d.charCount + ' 字')}</div><div class="hint-line" style="margin-top:4px">结构分只看标题文本里能识别出的爆款要素，不代表真实流量。</div></div></div>${riskHtml}`;
+    html += `<div class="hl-dims" style="margin-top:8px">${d.dimensions.map((x) => `<div class="hl-dim"><span class="hl-dim-k">${esc(x.title)}</span><span class="hl-dim-bar"><i class="${x.score / x.maxScore >= 0.72 ? 'green' : x.score / x.maxScore >= 0.45 ? 'blue' : 'amber'}" style="width:${Math.round(x.score / x.maxScore * 100)}%"></i></span><span class="hl-dim-v">${round1(x.score)}/${x.maxScore}</span></div>`).join('')}</div>`;
+    if ((d.fixes || []).length) html += `<div class="hl-gaps" style="margin-top:9px"><div class="tiny muted" style="font-weight:700;margin-bottom:4px">往哪改（按优先级）：</div>${d.fixes.map((f, i) => `<div class="hl-gap"><b>${i + 1}. ${esc(f.title)}</b>：${esc(f.detail)}</div>`).join('')}</div>`;
+    if ((d.strengths || []).length) html += `<div class="hl-tags" style="margin-top:8px">${d.strengths.map((s) => `<span class="lw-tag green">${icon('check')} ${esc(s)}</span>`).join('')}</div>`;
+    if (d.rewrite && !d.risks.length) html += `<div class="hl-rewrite"><div class="row"><b>${icon('spark')} 重写参考（只换结构，不编事实）</b><span class="spacer"></span><button class="btn mini primary" type="button" data-hl-copy="${esc(d.rewrite)}">${icon('copy')} 复制</button></div><div class="hl-rewrite-text">${esc(d.rewrite)}</div><div class="hint-line">${esc(d.rewriteNote || '')}</div></div>`;
+    else html += `<div class="hint-line" style="margin-top:8px">${esc(d.rewriteNote || '')}</div>`;
+    html += `<div class="hint-line" style="margin-top:6px">${icon('mic')} 改写草稿不是原文：你的原标题原样保留在上面，没有被替换。</div></div>`;
+    return html;
+  }
+  function bindHeadline() {
+    HL_FIELDS.forEach(([k]) => { const inp = $('#hl_' + k); if (inp) inp.addEventListener('input', () => { headlineState.fields[k] = inp.value; hlSaveFields(); }); });
+    const run = $('#hlRun'); if (run) run.addEventListener('click', runHeadline);
+    const clear = $('#hlClear'); if (clear) clear.addEventListener('click', () => { headlineState.fields = {}; headlineState.items = []; headlineState.total = 0; headlineState.hooksUsed = 0; headlineState.inputRisks = []; headlineState.softened = []; headlineState.error = ''; headlineState.filter = 'all'; hlSaveFields(); renderHeadline(); });
+    $$('#page-headline [data-hl-filter]').forEach((b) => b.addEventListener('click', () => { headlineState.filter = b.dataset.hlFilter; renderHeadline(); }));
+    $$('#page-headline [data-hl-copy]').forEach((b) => b.addEventListener('click', () => { copyText(b.dataset.hlCopy, '标题已复制'); }));
+    const my = $('#hlMyTitle'); if (my) my.addEventListener('input', () => { headlineState.myTitle = my.value; remember('headline_my', my.value); });
+    const diagBtn = $('#hlDiagBtn'); if (diagBtn) diagBtn.addEventListener('click', runHeadlineDiag);
+  }
+  function runHeadline() {
+    const eng = hlEngine(); if (!eng) return;
+    HL_FIELDS.forEach(([k]) => { const inp = $('#hl_' + k); if (inp) headlineState.fields[k] = inp.value; });
+    hlSaveFields();
+    // 纯本地规则：直接调用页面内嵌引擎，离线单文件版与 Mac 服务版通用，不联网、不耗 Token。
+    let r;
+    try { r = eng.generate(hlInput()) || {}; } catch (e) { r = { error: '标题生成出了点小状况：' + (e && e.message ? e.message : String(e)) }; }
+    headlineState.items = r.error ? [] : (r.items || []); headlineState.total = r.error ? 0 : (r.total || 0); headlineState.hooksUsed = r.error ? 0 : (r.hooksUsed || 0);
+    headlineState.inputRisks = r.inputRisks || []; headlineState.softened = r.softened || []; headlineState.error = r.error || ''; headlineState.filter = 'all';
+    renderHeadline();
+    if (!r.error && r.total) { const box = $('#page-headline .hl-results'); if (box && box.scrollIntoView) box.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
+  }
+  function runHeadlineDiag() {
+    const eng = hlEngine(); if (!eng) return;
+    const inp = $('#hlMyTitle'); const raw = (inp ? inp.value : headlineState.myTitle || '').trim();
+    headlineState.myTitle = inp ? inp.value : headlineState.myTitle; remember('headline_my', headlineState.myTitle);
+    if (!raw) { headlineState.diag = null; headlineState.diagError = '先把写好的标题贴进输入框，再点「诊断标题」。'; renderHeadline(); return; }
+    HL_FIELDS.forEach(([k]) => { const el = $('#hl_' + k); if (el) headlineState.fields[k] = el.value; });
+    hlSaveFields();
+    let d;
+    try { d = eng.diagnoseTitle(raw, hlInput()); } catch (e) { d = null; headlineState.diagError = '标题诊断出了点小状况：' + (e && e.message ? e.message : String(e)); }
+    headlineState.diag = d || null; if (d) headlineState.diagError = '';
+    renderHeadline();
+    if (d) { const box = $('#page-headline .hl-diag-body'); if (box && box.scrollIntoView) box.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
+  }
+
   function buildPromptDiagText(a) {
     let out = [`【AI 提示词诊断】${round1(a.score)} / 100 · ${a.band}`, a.summary, '', `命中 ${a.hitCount}/${a.judgedCount} 项；缺口 ${a.gapCount} 项。${a.scoreExplanation || ''}`, ''];
     if ((a.gaps || []).length) { out.push('缺口与改法：'); a.gaps.forEach((f) => { out.push(`- [${f.statusLabel}] ${f.code} ${f.title}（${round1(f.score)}/${round1(f.maxScore)}）：${f.gap}`); if (f.fix) out.push(`  怎么改：${f.fix}`); }); out.push(''); }
@@ -5464,7 +6217,7 @@ window.QC_ACCESS_CFG = { endpoint: 'https://laowen-access.d1-manmanlai.workers.d
   // 轮询期间如果服务不可用，错误会在 pollJob 里提示。
   window.__QC_AFTER_LOGOUT__ = () => { accessState.status = null; accessState.log = null; accessState.unlocked = false; forget('access_unlocked'); forget('tab'); renderTabs(); switchTab('detect', false); toast('已退出主账号'); };
   document.addEventListener('DOMContentLoaded', () => { bindGlobalFiles(); });
-  if (/debug=1/.test(location.search)) window.__QC__ = { S, get brief() { return brief; }, get checked() { return checked; }, get reviewed() { return reviewed; }, get rewriteState() { return rewriteState; }, get reverseState() { return reverseState; }, get copyState() { return copyState; }, get promptDocState() { return promptDocState; }, get webState() { return webState; }, get accessState() { return accessState; }, submitAccessCode, openOwnerPad, onEnterTab, renderDetect, renderReverse, renderRewrite, renderPublish, renderCopyDoc, drawCopyRewrite, fetchCopyRewrite, renderPromptDoc, syncOptimizerInput, runOptimizer, runOptimizerDiag, runPromptAudit, runCopyAnalyze, triggerRewritePlan, optimizerPayload, ensureReversePlan, currentPlanRequest, briefPayload, manualScoreInfo, enterAccess, loadAccessLog };
+  if (/debug=1/.test(location.search)) window.__QC__ = { S, get brief() { return brief; }, get checked() { return checked; }, get reviewed() { return reviewed; }, get rewriteState() { return rewriteState; }, get reverseState() { return reverseState; }, get copyState() { return copyState; }, get promptDocState() { return promptDocState; }, get headlineState() { return headlineState; }, get webState() { return webState; }, get accessState() { return accessState; }, submitAccessCode, openOwnerPad, onEnterTab, renderDetect, renderReverse, renderRewrite, renderPublish, renderCopyDoc, drawCopyRewrite, fetchCopyRewrite, renderPromptDoc, renderHeadline, runHeadline, runHeadlineDiag, syncOptimizerInput, runOptimizer, runOptimizerDiag, runPromptAudit, runCopyAnalyze, triggerRewritePlan, optimizerPayload, ensureReversePlan, currentPlanRequest, briefPayload, manualScoreInfo, enterAccess, loadAccessLog };
   boot();
 })();
 
