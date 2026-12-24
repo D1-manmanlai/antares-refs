@@ -4296,7 +4296,7 @@ window.QC_DATA = {"bootstrap":{"platform":"web","reviewItems":[{"name":"口播/�
  * endpoint 是主入口；endpoints 是备用入口（同一套加密服务，仅域名不同），前端按顺序自动回退。 */
 window.QC_ACCESS_CFG = {
   endpoint: 'https://laowen-access.d1-manmanlai.workers.dev',
-  endpoints: ['https://laowen-access.d1-manmanlai.workers.dev', 'https://ce7c9a1b.laowen-access-relay.pages.dev'],
+  endpoints: ['https://ce7c9a1b.laowen-access-relay.pages.dev', 'https://laowen-access.d1-manmanlai.workers.dev'],
   codeLength: 6
 };
 
@@ -4313,7 +4313,7 @@ window.QC_ACCESS_CFG = {
   var EP = String(CFG.endpoint).replace(/\/$/, '');
   // 主入口不可达（例如本机网络拦截 workers.dev）时按顺序尝试备用入口；所有入口都失败才报错。
   var EPS = (Array.isArray(CFG.endpoints) && CFG.endpoints.length ? CFG.endpoints : [CFG.endpoint]).map(function (s) { return String(s).replace(/\/$/, ''); }).filter(Boolean);
-  if (EPS.indexOf(EP) < 0) EPS.unshift(EP);
+  if (!EPS.length) EPS = [EP];
   var activeEP = EP;
   var TOKEN_KEY = 'qc_cloud_access_token';
   var CACHE_KEY = 'qc_cloud_access_cache';
@@ -4367,8 +4367,12 @@ window.QC_ACCESS_CFG = {
     var tk = token || lsGet(TOKEN_KEY, '');
     if (tk) headers['Authorization'] = 'Bearer ' + tk;
     var res;
-    try { res = await fetch(base + path, { method: method, headers: headers, body: body === undefined ? undefined : JSON.stringify(body) }); }
+    // 单个入口最多等 6 秒；被拦截的域名可能长时间挂起，不能让它拖死整个解锁流程。
+    var ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+    var timer = ctrl ? setTimeout(function () { try { ctrl.abort(); } catch (e) {} }, 6000) : 0;
+    try { res = await fetch(base + path, { method: method, headers: headers, body: body === undefined ? undefined : JSON.stringify(body), signal: ctrl ? ctrl.signal : undefined }); }
     catch (e) { var err = new Error('访问记录服务暂不可达'); err.code = 'network'; throw err; }
+    finally { if (timer) clearTimeout(timer); }
     var text = ''; try { text = await res.text(); } catch (e) {}
     var data = {}; try { data = text ? JSON.parse(text) : {}; } catch (e) { data = {}; }
     if (!res.ok || data.ok === false) {
