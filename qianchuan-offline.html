@@ -6068,7 +6068,7 @@ window.QC_ACCESS_CFG = { endpoint: 'https://laowen-access.d1-manmanlai.workers.d
       if (e.key >= '0' && e.key <= '9' && e.key.length === 1) pushAccessDigit(e.key);
     });
   }
-  // 隐藏手势：右上角「川」字图标连点 3 下 或 三指同时轻点 → 弹出暗号键盘（iPad 无实体键盘也能用）。
+  // 隐藏手势：左上角「老文」小图标（蓝底白气泡+橙色播放圆片）连点 3 下 或 三指同时轻点 → 弹出暗号键盘（iPad 无实体键盘也能用）。
   function installAccessGesture() {
     const mark = document.querySelector('.brand-mark');
     if (mark) mark.addEventListener('click', () => {
