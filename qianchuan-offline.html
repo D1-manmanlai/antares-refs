@@ -492,10 +492,10 @@ table.tbl td.nowrap, table.tbl th.nowrap { white-space: nowrap; }
 
   <main id="main">
     <section class="page" id="page-detect" data-tab="detect"></section>
-    <section class="page" id="page-rewrite" data-tab="rewrite"></section>
     <section class="page" id="page-publish" data-tab="publish"></section>
     <section class="page" id="page-boost" data-tab="boost"></section>
     <section class="page" id="page-reverse" data-tab="reverse"></section>
+    <section class="page" id="page-rewrite" data-tab="rewrite"></section>
     <section class="page" id="page-copydoc" data-tab="copydoc"></section>
     <section class="page" id="page-promptdoc" data-tab="promptdoc"></section>
     <section class="page" id="page-access" data-tab="access"></section>
@@ -3355,7 +3355,7 @@ window.QC_ACCESS_CFG = { endpoint: 'https://laowen-access.d1-manmanlai.workers.d
 <script>
 /* 老文 · 网页版前端
  * 纯本地工具：所有模型/规则都在同源服务端或浏览器内完成，不调用在线模型。
- * 页面顺序：拍前检测 / 改稿 / 发布自查 / 低分也能爆？ / 反推提示词 / 文案诊断 / 提示词诊断
+ * 页面顺序：拍前检测 / 发布自查 / 低分也能爆？ / 反推提示词 / 改稿 / 文案诊断 / 提示词诊断
  */
 (function () {
   'use strict';
@@ -3415,8 +3415,8 @@ window.QC_ACCESS_CFG = { endpoint: 'https://laowen-access.d1-manmanlai.workers.d
   // 全局状态
   // ---------------------------------------------------------------------------
   const TABS = [
-    ['detect', '拍前检测'], ['rewrite', '改稿'], ['publish', '发布自查'], ['boost', '低分也能爆？'],
-    ['reverse', '反推提示词'], ['copydoc', '文案诊断'], ['promptdoc', '提示词诊断']
+    ['detect', '拍前检测'], ['publish', '发布自查'], ['boost', '低分也能爆？'], ['reverse', '反推提示词'],
+    ['rewrite', '改稿'], ['copydoc', '文案诊断'], ['promptdoc', '提示词诊断']
   ];
   const OWNER_TAB = ['access', '访问记录'];
   // 访问记录是隐藏入口：不出现在导航里，只有输入正确的暗号数字（或在 Mac 本机用暗号）才会打开。
