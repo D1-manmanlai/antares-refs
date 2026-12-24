@@ -509,16 +509,381 @@ table.tbl td.nowrap, table.tbl th.nowrap { white-space: nowrap; }
   <div class="toast" id="toast" role="status"></div>
   <noscript><div style="padding:24px;text-align:center">需要开启 JavaScript 才能使用老文网页版。</div></noscript>
   <script>
+/* 老文 · 敏感词统一目录与生成稿拦截（零网络、零 Token）。
+ * 检测：只读原稿，保留风险词，供诊断。
+ * 拦截：只用于生成稿、改稿、台词、分镜与提示词；按分句和语境处理，不把否定句改反。
+ */
+(function (root, factory) {
+  const api = factory();
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  if (root) root.QCSensitive = api;
+})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+  'use strict';
+
+  // tone=severe：整句删除，不把医疗、导流或诱导互动洗成近义承诺；
+  // tone=soft：删除没有依据的极限词、数字、保证或价格钩子，保留其他可核对信息。
+  // 这些组合同时给原稿风险检测与生成拦截使用；不区分同音字规避（平台规则可能把变体也视为违规）。
+  const GROUPS = [
+    { id: 'absolute', title: '绝对化/保证承诺', level: '高危', severe: false,
+      pattern: '最好(?!有)|最佳|最强|最优|最安全|最有效|最靠谱|最值得|最舒服|最便宜|最显瘦|最显高|最显脚小|最百搭|最轻便|最透气|最耐穿|最耐磨|最保暖|最低价|最顶级|最牛|最绝|最火|最受欢迎|最高级|最佳选择|首选|第一品牌|第一选择|销量第一|排名第一|行业第一|全国第一|全网第一|专业第一|第一名|NO\\.?\\s*1|No\\.?\\s*1|销量冠军|销量王|销冠|顶级|天花板|无敌|绝世|极品|殿堂级|神级|封神|碾压|秒杀全场|独一无二|唯一指定|唯一品牌|唯一选择|唯一|独家|国家级|世界级|国际级|国际领先|国内领先|遥遥领先|驰名商标|免检|诺贝尔(?:奖)?|绝对|100\\s*[%％]|百分百|百分之一百|永远|永久|万能|完美|零缺陷|零风险|无风险|无副作用|零副作用|稳赚不赔|稳赚不亏|稳赚|稳赚|包治|包好|包过|包有效|无效退款|假一赔十|假一罚十|质量保证|品质保证|保证正品|保证有效|保证有用|保证见效|保证满意|保证有效果|保证瘦|保证显高|保证瘦身|保证不(?:会)?(?:累|磨|挤|掉|滑|酸|疼|冷|湿|坏|开胶|变形|掉色)|保证绝对|任何人.{0,8}都|适合所有人|人人适合|人人可用|人人都(?:能|可以|适合)|谁穿都|谁用都|任何(?:脚型|肤质|身材)都(?:能|可以|适合)|永不变形|永不开胶|永不掉色|永不磨损|永不损坏|永不渗水|永不断底|永不掉底|永不磨脚|永不累脚|永不打滑|永远不累|永远不磨|永远不坏|永远不掉色|永不脱落|永久有效|永久防滑|永久防水|永远有效|永葆青春|一劳永逸|闭眼入|无脑入|必入|必买|必爆|稳爆|稳赚|爆卖|卖爆|穿上一定|一定能|一定会|一定可以|一定能瘦|一定能高|绝对不磨|绝对不挤|绝对不累|绝对不掉跟|绝对防滑|绝不会掉跟|绝不磨脚|绝不挤脚|不磨脚|不挤脚|不掉跟|不累脚|不闷脚|不臭脚|踩屎感|软到能对折|对折\\s*180|零负担|稳赚|史上(?:最|最低)|全网最(?:低|便宜|便宜|强|好|强)|全店最低|骨折价|白菜价|亏本清仓|亏本处理|亏本价|赔钱卖|赔本卖|跌破底价|价格屠夫|击穿底价|白送|免费送|不要钱|不用钱|地板价',
+      fallback: { severe: '这一句含无依据的保证或绝对化承诺，已拦截；只按实物、真实体验和可核对页面信息来写。' } },
+    { id: 'health', title: '医疗与功效', level: '高危', severe: true,
+      pattern: '治愈|根治|治好|治疗|药到病除|药效级|药效|药到病除|药到根除|特效药|神药|抗癌|抗肿瘤|抗病毒|防癌|抗癌|降血压|降血糖|降血脂|降尿酸|降胆固醇|消炎|杀菌|抑菌|抗菌|除菌|银离子抗菌|抗菌率|抑菌率|杀菌率|抗菌剂|抗菌面料|医用|医疗器械|医疗级|处方|疗效|临床验证|临床试验|临床证明|临床实验|临床|病理|医美|术后恢复|手术后|抗过敏|排毒|祛斑|美白|抗衰老|祛痘|生发|整形|治脚气|治脚痛|治脚酸|治脚累|治老寒腿|治关节炎|治痛风|治静脉曲张|治风湿|治感冒|治失眠|治便秘|治痔疮|脱发|白发变黑|防癌|防肿瘤|矫正腿型|矫正足弓|矫正脚型|矫正|修复|防崴脚|纠正拇外翻|拇外翻|扁平足专用|促进血液循环|促进血液循环|改善循环|护踝等级|骨科推荐|老寒腿|脚气|脚臭|灰指甲|静脉曲张|预防骨折|自发热|自加热|人工发热|高温发热|永久发热|永热|恒温|磁疗|远红外|负离子|太赫兹|量子|纳米级|燃烧脂肪|暴汗燃脂|燃脂|排湿气|祛湿|祛毒|治痘痘|去皱纹|抗皱纹|去眼袋|瘦脸|溶脂|减肥|减脂|瘦身|丰胸|增高药|长高药',
+      fallback: { severe: '涉及医疗或保健功效的内容已整句拦截；普通商品只描述真实材质、结构与使用感受。' } },
+    { id: 'proof', title: '无依据背书与虚假数据', level: '高危', severe: true,
+      pattern: '医生推荐|专家推荐|权威推荐|明星推荐|专家背书|医生背书|权威背书|明星同款|冠军同款|冠军推荐|国家队同款|国家队指定|官方推荐|官方认证|政府部门推荐|药监局认证|FDA认证|美国FDA|FDA|诺贝尔奖|名校研发|医院同款|临床医生|皮肤科医生|骨科医生|营养师推荐|央视推荐|央视品牌|央视上榜|军工品质|航天科技|特供|专供|内部特供|稀缺编号|限量编号|中科院|中科院研发|中科院认证|XX明星推荐|[一二三四五六七八九十百千万]+\\+|销量\\s*[0-9一二三四五六七八九十百千万]+\\s*[万双件盒瓶袋个套]+|[0-9一二三四五六七八九十百千万]+\\s*[万双件盒瓶袋个套]\\s*(?:销量|售出|卖出|已售|爆卖|热销)|热销\\s*[0-9一二三四五六七八九十百千万]+|爆卖\\s*[0-9一二三四五六七八九十百千万]+|销量\\s*[0-9一二三四五六七八九十百千万]+|卖出\\s*[0-9一二三四五六七八九十百千万]+|已售\\s*[0-9一二三四五六七八九十百千万]+|好评率\\s*[0-9一二三四五六七八九十百千万.]+\\s*[%％]|好评率\\s*[0-9一二三四五六七八九十百千万.]+|回购率\\s*[0-9一二三四五六七八九十百千万.]+\\s*[%％]?|复购率\\s*[0-9一二三四五六七八九十百千万.]+\\s*[%％]?|复购\\s*[0-9一二三四五六七八九十百千万.]+|回头率\\s*[0-9一二三四五六七八九十百千万.]+\\s*[%％]?|评论区\\s*[0-9一二三四五六七八九十百千万]+\\s*条|卖爆[0-9一二三四五六七八九十百千万]+|全网都在穿|全网都在用|全网都在推|全网都在买|全网女生都在用|全网红人|万人都在用|每个女生都在穿|十个女生九个|十个人里九个|半个娱乐圈都在穿|半个娱乐圈|各大主播都在推|全网口碑爆棚|万人认可|口碑炸裂|同行都在抄|邻居都来问|同事都问链接|同事都在穿|闺蜜都来问|爸妈都抢着穿',
+      fallback: { severe: '涉及无依据背书或未经核实的销量、评价数据，已整句拦截；只保留有授权、可查凭证的口径。' } },
+    { id: 'off', title: '站外导流', level: '高危', severe: true,
+      pattern: '加微信|添加微信|加我微信|加我好友|加好友|加V|加v|加微|微信号|威信|薇信|V信|v信|vx|VX|微商|加QQ|QQ群|QQ号|qq群|qq号|扣扣群|扣扣号|私信我|私信领|私信我领|私信下单|私聊|私聊下单|去我的主页店铺|主页店铺|主页橱窗|去主页拍|看主页|点我头像|去我头像|头像进入|点头像|主页联系|站外|私下交易|私下付款|加我联系方式|扫码|二维码|扫一扫|扫二维码|长按识别|识别二维码|加群|进群|拉群|微信群|进微信群|加个朋友|私域|引流到|主页置顶|主页领|微信下单|支付宝转账|银行卡转账|快递到付|线下交易|转账给我|发红包|私下转账|私下发红包|私下打款|私人转账',
+      fallback: { severe: '涉及站外联系或私下交易的内容已整句拦截；只保留站内商品页、直播间或购物车动作。' } },
+    { id: 'follow', title: '诱导互动', level: '高危', severe: true,
+      pattern: '点关注才能领|点关注才领|关注才能领|关注才能领取|关注才给|不关注不给|关注领|关注领取|关注后领|关注才能拿|关注就送|关注即送|关注送|关注抽奖|关注即可参与|点亮小红心|点赞过万|点赞领|点赞领取|点赞就送|点赞解锁|点赞福利|评论区扣|评论区打|评论区留|评论区回复|评论区发|评论区抽|评论区见|评论区选|评论领|评论领取|评论抽奖|评论就送|转发才能|转发领取|转发领|转发解锁|转发抽奖|转发就送|分享才能领|分享才能拿|分享领|分享领取|分享解锁|转发解锁|分享抽奖|分享解锁|点击关注|求关注|求点赞|求收藏|一键三连|双击666|双击有惊喜|扣1|扣个1|扣一|扣111|刷起来|刷1|刷一波|抢沙发|留下你的想法|说说你的看法|点赞过百|攒够.{0,8}赞|以.{0,4}换取|抽奖送|抽几位|抽个|抽粉丝|抽人送|抽个送|点赞抽|留言抽|先关注再|先点赞再|先收藏再|先转发再|关注我才能|点赞我才能|转发给|快分享|快转发|不转不是|不转不是中国人|转发给需要的|转给需要的人|关注一下|点个关注|求点赞|点赞关注|关注点赞|别忘了点赞|记得点赞|记得关注|好评返现|好评返红包|好评返券|好评返现金|好评送礼品|晒单返现|晒图返现|晒图领红包|五星好评返现|五星好评有礼|带图好评返|评价晒单返|好评有礼|好评领取礼品|晒单领红包|返现红包|朋友圈集赞|集赞领|集赞免费领|集赞有礼|转发朋友圈|分享到朋友圈|加我领资料|加我领券|加我领取|加我发你|加我私聊|加我咨询|加我了解',
+      fallback: { severe: '涉及以优惠、资格或福利换取互动的表达已整句拦截；只保留无条件的站内购物动作。' } },
+    { id: 'ingest', title: '站外引流话术', level: '高危', severe: true,
+      pattern: '加我领|加我发|免费领资料|领取资料|评论区发|联系方式在主页|去主页看|我私信你|我加你|留个联系方式|私信留|私信我发|加V领|加v领|V领|二维码在|扫码领取|动动小手|点亮小红心',
+      fallback: { severe: '涉及站外联系或诱导互动的内容已整句拦截。' } }
+  ];
+
+  // 可按语义保留的软风险：命中词本身不进入生成稿，避免把软底鞋硬换成“硬底鞋”这类错误替换。
+  // 替换文本不包含上述目录中的风险词原件；数字和绝对结论直接丢弃，不换皮成另一个保证。
+  const SOFT = [
+    { id: 'price', group: '价格与促销', title: '价格夸大/虚假原价', level: '高危',
+      pattern: '原价\\s*[¥￥]?\\s*[0-9一二三四五六七八九十百千万]+\\s*元?\\s*(?:的)?\\s*[，,、；;]?\\s*(?:今天|现在|只要|仅需|到手|活动价|特价|秒杀价|福利价)\\s*[¥￥]?\\s*[0-9一二三四五六七八九十百千万.]+\\s*元?|原价\\s*[¥￥]?\\s*[0-9一二三四五六七八九十百千万.]+\\s*元?|[¥￥]?\\s*[0-9一二三四五六七八九十百千万.]+\\s*元?\\s*(?:原价|划线价)|到手价?\\s*只要\\s*[¥￥]?\\s*[0-9一二三四五六七八九十百千万.]+\\s*元?|只要\\s*[¥￥]?\\s*[0-9一二三四五六七八九十百千万.]+\\s*元?|仅需\\s*[¥￥]?\\s*[0-9一二三四五六七八九十百千万.]+\\s*元?|低至\\s*[¥￥]?\\s*[0-9一二三四五六七八九十百千万.]+\\s*元?' ,
+      replacement: '页面到手价', severity: 'high' },
+    { id: 'scarcity', group: '价格与促销', title: '虚假稀缺/催单', level: '中危',
+      pattern: '最后\\s*[0-9一二三四五六七八九十百千万]+\\s*[单件箱瓶盒个份套双]\\s*(?:了)?|仅剩\\s*[0-9一二三四五六七八九十百千万]+\\s*[单件箱瓶盒个份套双]?|只剩\\s*[0-9一二三四五六七八九十百千万]+\\s*[单件箱瓶盒个份套双]?|库存告急|库存紧张|库存不多|库存仅剩|卖完就没了|卖完不补|卖完就没|卖断货|马上就要涨价|马上涨价|明天.{0,6}涨价|明天就涨价|明天恢复原价|马上恢复原价|随时涨价|随时恢复原价|限时秒杀|限时抢购|限时特惠|限时特价|闪购|最后一天|最后一天活动|最后一天优惠|今天截止|今日截止|活动马上结束|马上结束|倒计时|手慢无|手慢就没了|错过就没有|错过不再有|错过今天|不买就亏了|不买后悔|错过后悔|过几天就没了|晚了就没了|再不下单|涨价在即|涨价倒计时|福利仅限',
+      replacement: '活动与库存以页面为准', severity: 'soft' },
+    { id: 'rank', group: '绝对化/资质', title: '排名与资质', level: '高危',
+      pattern: '排名第一|销量第一|全网第一|行业第一|全国第一|专业第一|第一名|第一品牌|第一选择|唯一指定|唯一品牌|唯一选择|唯一|独家|国家级|世界级|国际级|国际领先|国内领先|遥遥领先|驰名商标|免检|行业标杆|销量冠军|销量王|销冠|NO\\.?\\s*1|No\\.?\\s*1',
+      replacement: '', severity: 'soft' },
+    { id: 'medical', group: '医疗功效', title: '医疗功效/无依据功效', level: '高危',
+      pattern: '抗菌率\\s*[0-9一二三四五六七八九十百千万.]+\\s*[%％]?|抑菌率\\s*[0-9一二三四五六七八九十百千万.]+\\s*[%％]?|杀菌率\\s*[0-9一二三四五六七八九十百千万.]+\\s*[%％]?|抗菌|抑菌|杀菌|除菌|防臭|除臭|不臭脚|除味|除异味|自发热|自加热|恒温|磁疗|远红外|抗氧化|美白|祛斑|抗衰老|祛痘|抗过敏|排毒|助眠|安神|醒脑|去湿|祛湿|润肠|通便|降火|清热|排毒',
+      replacement: '日常穿着体验因个人情况不同', severity: 'soft' },
+    { id: 'effect', group: '效果数值承诺', title: '效果数值承诺', level: '中危',
+      pattern: '显高\\s*[0-9一二三四五六七八九十百千万几]+\\s*(?:厘米|公分|cm)|显瘦\\s*[0-9一二三四五六七八九十百千万几]+\\s*(?:斤|公斤|千克|kg)|瘦\\s*[0-9一二三四五六七八九十百千万几]+\\s*(?:斤|公斤|千克|kg)|拉长\\s*[0-9一二三四五六七八九十百千万几]+\\s*(?:厘米|公分|cm)|显脚小\\s*[0-9一二三四五六七八九十百千万几]+\\s*(?:码|厘米|公分)|显白\\s*[0-9一二三四五六七八九十百千万几]+\\s*个度|降温\\s*[0-9一二三四五六七八九十百千万几]+\\s*(?:度|℃)|升温\\s*[0-9一二三四五六七八九十百千万几]+\\s*(?:度|℃)|增高\\s*[0-9一二三四五六七八九十百千万几]+\\s*(?:厘米|公分|cm)|烫\\d+度|显高\\s*[0-9一二三四五六七八九十百千万几]+\\s*公分|瘦十斤|瘦十公斤',
+      replacement: '同机位对照看比例变化', severity: 'soft' },
+    { id: 'absolute_soft', group: '绝对化/保证承诺', title: '绝对化或保证承诺', level: '高危',
+      pattern: '最安全|最靠谱|最值得|最舒服|最显瘦|最显高|最显脚小|最轻便|最透气|最耐穿|最耐磨|最保暖|最百搭|最好(?!有)|最佳|最强|最优|最有效|最便宜|最低价|第一品牌|第一选择|第一|顶级|天花板|无敌|绝世|极品|殿堂级|神级|封神|碾压|秒杀全场|独一无二|唯一指定|唯一品牌|唯一选择|唯一|独家|国家级|世界级|国际级|国际领先|国内领先|遥遥领先|驰名商标|免检|诺贝尔奖|诺贝尔|绝对|百分之百|百分百|百分之一百|永远|永久|万能|完美|零缺陷|零风险|无风险|无副作用|撑一天不累|穿一天不累|穿一天也不累|穿一天都不累|走一天不累|久走不累|久站不累|久走也不累|永远不累|永不累脚|永不磨脚|永不打滑|永不掉色|永不变形|永不开胶|永不损坏|永不渗水|永不断底|永不掉底|永不脱落|永久有效|永久防滑|永久防水|保证有效|保证有用|保证见效|保证不累|保证防滑|保证正品|质量保证|品质保证|假一赔十|假一罚十|无效退款|一劳永逸|稳赚不赔|稳赚|零负担|适合所有人|人人适合|人人可用|人人都|谁穿都|谁用都|任何脚型都|任何肤质都|任何情况都',
+      replacement: '', severity: 'soft' },
+    { id: 'experience', group: '体验与对比', title: '绝对化体验承诺', level: '中危',
+      pattern: '绝对防滑|绝对不累脚|绝对不累|绝对不磨脚|绝对不挤脚|绝对不掉跟|绝对不滑|不会累脚|不会磨脚|不会挤脚|不累脚|不磨脚|不挤脚|不掉跟|不闷脚|不捂脚|不臭脚|踩屎感|零负担|闭眼入|无脑入|必入|必买|早买早享受|买了不后悔|穿三年不坏|一双顶十双|雨天随便跑|随便跑|不会摔|不滑倒|保证不打滑|不会磨|不会累|不会挤',
+      replacement: '实际脚感因脚型、袜子和路面不同', severity: 'soft' },
+    { id: 'numbers', group: '效果数值承诺', title: '无依据数字或销量', level: '中危',
+      pattern: '销量\\s*[0-9一二三四五六七八九十百千万.]+\\s*[万双件盒瓶袋个套]?|卖出\\s*[0-9一二三四五六七八九十百千万.]+\\s*[万双件盒瓶袋个套]?|已售\\s*[0-9一二三四五六七八九十百千万.]+\\s*[万双件盒瓶袋个套]?|爆卖\\s*[0-9一二三四五六七八九十百千万.]+\\s*[万双件盒瓶袋个套]?|热销\\s*[0-9一二三四五六七八九十百千万.]+\\s*[万双件盒瓶袋个套]?|好评率\\s*[0-9一二三四五六七八九十百千万.]+\\s*[%％]?|回购率\\s*[0-9一二三四五六七八九十百千万.]+\\s*[%％]?|复购率\\s*[0-9一二三四五六七八九十百千万.]+\\s*[%％]?|回头率\\s*[0-9一二三四五六七八九十百千万.]+\\s*[%％]?|评论区\\s*[0-9一二三四五六七八九十百千万.]+\\s*条|万人回购|万人好评|万人点赞|万人推荐|上千人回购|上千位顾客|上千位姐妹|回头客.{0,4}[0-9一二三四五六七八九十百千万.]+[%％]',
+      replacement: '真实评价与可核对数据以商品页为准', severity: 'soft' },
+    { id: 'guarantee', group: '保证性承诺', title: '无条件保证/时效', level: '高危',
+      pattern: '包治|包好|包过|包有效|包灵|包见效|药到病除|立竿见影|立刻见效|马上见效|当天见效|一天见效|三天见效|七天见效|3天见效|7天见效|立即见效|快速见效|永久有效|无效退款|无效全额退款|不满意包退|效果不满意退款|不瘦退款|不瘦包退|不灵退款|买了包赚|稳赚|稳赚不赔|稳赚不亏|稳赚不亏|包赚|回报率.{0,4}[0-9一二三四五六七八九十百千万.]+[%％]|月入过万|躺赚|暴利|纯天然|百分百有效|100%有效|一次见效|一次购买|永不复发|不反弹|停药|无依赖|零依赖|零添加|无添加|无激素|孕妇可用|宝宝专用|婴儿专用',
+      replacement: '具体以实物、实际使用和商品页说明为准', severity: 'soft' },
+    { id: 'price_soft', group: '价格与促销', title: '价格比较与促销', level: '中危',
+      pattern: '全网最低(?:价)?|全网最便宜|史上最低|历史最低|全店最低|最低价|最便宜|骨折价|白菜价|亏本清仓|亏本处理|亏本价|赔钱卖|赔本卖|跌破底价|击穿底价|价格屠夫|地板价|史低|白送|免费送|不要钱|不用钱|零元购|原价\\s*[¥￥]?\\s*[0-9一二三四五六七八九十百千万.]+\\s*元?|划线价\\s*[¥￥]?\\s*[0-9一二三四五六七八九十百千万.]+\\s*元?|今天.{0,6}涨价|明天.{0,8}涨价|限时特惠|限时特价|限时秒杀|限时抢购|闪购|倒计时|仅剩|只剩|库存告急|库存紧张|库存不多|卖完就没了|卖完就没了|卖完不补|售完即止|手慢无|手慢就没了|错过就没有|错过不再有|错过今天|不买就亏了|闭眼入|无脑入|必入|必买|买它|快冲|冲就完了|不买后悔|最后一天|最后一天活动|最后一天优惠|今天截止|今日截止|活动马上结束|马上结束|马上恢复原价|随时涨价|随时恢复原价|福利仅限|过几天就没了|晚了就没了|再不下单|涨价在即|限时|限量|限购',
+      replacement: '活动与库存以页面为准', severity: 'soft' },
+    { id: 'soft_en_abs', group: '绝对化/保证承诺', title: '英文保证性承诺', level: '高危',
+      pattern: '\\b(?:100\\s*[%％]\\s*(?:guaranteed|effective|safe|no[- ]?slip|success|sure)|guaranteed\\s+(?:results|to work|no side effects|success)|miracle\\s+(?:cure|product|results?)|risk[- ]?free|no side effects|never\\s+(?:leaks?|slips?|wears? out|hurts?|fades?)|permanent(?:ly)?\\s+(?:sealed|waterproof|effective)|no\\.?\\s*1\\s+(?:brand|seller|choice)|number one\\s+(?:brand|seller|product)|lowest price\\s+(?:ever|online|guaranteed)|cheapest price online|clinically proven without|fda approved|doctor recommended|experts? recommend|cure[sd]?\\b|heals?\\b|treats?\\b|medical[- ]grade|anti[- ]?bacterial|antibacterial|clinically proven|top[- ]rated|world[- ]class|best (?:in|on) the market|best ever|perfect for everyone|one size fits all|never fails?)\\b',
+      replacement: '实际感受因个人情况不同', severity: 'soft' },
+    { id: 'soft_en_platform', group: '站外导流', title: '英文站外导流', level: '高危',
+      pattern: '\\b(?:wechat|weixin|whatsapp|telegram|snapchat|line\\s+id|qr code|scan (?:the |this )?code|off[- ]platform|dm me|private message me|add me on|contact me on|text me on|click (?:the |my )?(?:link in bio|whatsapp)|visit my (?:website|shop)|direct message)\\b',
+      replacement: '商品页或直播间内了解', severity: 'soft' },
+    { id: 'soft_en_interact', group: '诱导互动', title: '英文诱导互动', level: '高危',
+      pattern: '\\b(?:follow|like|comment|share|subscribe|tag a friend)\\s+(?:us\\s+)?(?:to|and|for|on)\\s+(?:get|win|unlock|receive|claim|be eligible|win a prize|a free gift|a discount)\\b|\\b(?:only\\s+(?:3|three|[0-9]+)\\s+left|last chance before the price rises|buy before the price rises|fake original price|today only|hurry up|limited time offer|while supplies last)\\b|\\b(?:follow\\s+us|hit\\s+(?:that|the)\\s+like\\s+button|smash\\s+that\\s+like)\\b',
+      replacement: '具体活动以页面为准', severity: 'soft' },
+    { id: 'soft_en_all', group: '绝对化/保证承诺', title: '英文绝对化承诺', level: '高危',
+      pattern: '\\b(?:guaranteed|guarantee|absolutely|forever|permanent(?:ly)?|completely|totally|100\\s*[%％]|always works?|never fails?|zero risk|cannot fail|cures?|treats?|heals?|permanently|most (?:comfortable|durable|powerful|effective)|the best|number\\s*one|unbeatable|ultimate|revolutionary|breakthrough|clinically|medically|pain[- ]?free|waterproof forever)\\b',
+      replacement: '实际感受因个人情况不同', severity: 'soft' }
+  ];
+
+  const ALL = GROUPS.concat(SOFT);
+
+  // 平台审核因项目、语境、证据和资质而不同；这里不做“保证过审”，只拦截普通带货表达中最常见的高危话术。
+  function compact(text) { return String(text == null ? '' : text).replace(/[ \t\u3000]+/g, ''); }
+  function blank(text, rx) { return String(text).replace(rx, ' '); }
+  function groupHits(text, id) {
+    var hits = [];
+    var rx = new RegExp(ALL.find(function (r) { return r.id === id; }).pattern, 'gi');
+    var m;
+    while ((m = rx.exec(text)) !== null) {
+      if (!m[0]) { rx.lastIndex++; continue; }
+      var hitPrefix = text.slice(Math.max(0, m.index - 14), m.index);
+      if (/(?:不编|不承诺|不保证|不宣称|不宣传|不写|不采用|不使用|避免|禁止|严禁|不得|杜绝|不添加|不含|不引导|不诱导|不夸大|未核实|无依据)[^。！？!?；;，,\n]{0,12}$/.test(hitPrefix)) continue;
+      hits.push(m[0]);
+      if (m[0] === '') rx.lastIndex++;
+    }
+    return hits;
+  }
+  function riskList(raw) {
+    var original = String(raw == null ? '' : raw);
+    var work = original.replace(/[ \t\u3000]+/g, ' ').trim();
+    var out = [];
+    var seen = {};
+    function isProtected(i) {
+      // 只在同一分句内识别否定提醒，不能跨逗号保护后半句里的正向承诺。
+      // 否定词只作用于紧随其后的成分：允许「不做站外导流」跨过对象名词，
+      // 但不允许远距离的「不加微信，……还承诺治愈」保护后面的正向承诺。
+      var context = work.slice(0, i).split(/[，,。！？!?；;、\n]/).pop();
+      var guards = ['禁止','严禁','不得','不要','不能','不可','避免','免责','不承诺','不宣称','不写','不采用','不出现','不说','不用','不含','不加','不做','不宣传','不保证','不支持','不用于','不声称','切勿','不得使用','不要写','别写','别用','不等于','不代表','≠','不宜','不接受','拒绝','杜绝','无依据','未经核实','并非','不是','去掉','删除','删掉','去除','不提','不说出','不编','不制造','不虚构','不诱导','不引导','不添加','不夸大','不编造','不靠','不拿','不通过','不自行'];
+      for (var gi = 0; gi < guards.length; gi++) {
+        var at = context.lastIndexOf(guards[gi]);
+        if (at < 0) continue;
+        var tail = context.slice(at + guards[gi].length);
+        // 「不加微信」是直接否定；「不做站外导流」「不承诺治愈」可带短宾语。
+        if (tail.length <= 6 && !/[正向承诺但是还却能会要可应必]/.test(tail)) return true;
+      }
+      return false;
+    }
+    // 同一逗号分句以「不/不要/禁止/只写…」等否定或提醒指令开头，且后文没有转折时，
+    // 该分句是提醒/禁止内容，不是正向承诺（如「不编造数据、排名、评价或专家背书」）。
+    function guardedClause(i) {
+      var seg = work.slice(0, i).split(/[，,。！？!?；;\n]/).pop();
+      if (/(?:但是?|可是|却|反而|而是|不过|只是|还|也|仍|依然|照样|同样)/.test(seg)) return false;
+      var compactSeg = seg.replace(/ /g, '');
+      return /^(?:[\s\[{"'“”]+)(?:只写|只描述|只讲|只保留|只展示|只按|仅描述|不要写?|不写|不编造?|不生成|不宣称|不宣传|不承诺|不保证|不做|不加|不使用|不采用|不添加|不引导|不夸大|不虚构|不制造|不编|不含|不以|不通过|不要|禁止|严禁|不得|避免|杜绝|切勿|别写|别用|无依据|未经核实|没有凭证|没有依据)/.test(compactSeg) || /^(?:只写|只描述|只讲|只保留|只展示|只按|仅描述|不要写?|不写|不编造?|不生成|不宣称|不宣传|不承诺|不保证|不做|不加|不使用|不采用|不添加|不引导|不夸大|不虚构|不制造|不编|不含|不以|不通过|不要|禁止|严禁|不得|避免|杜绝|切勿|别写|别用|无依据|未经核实|没有凭证|没有依据)/.test(compactSeg);
+    }
+    function add(term, group, severity, id) {
+      var k = term.toLowerCase();
+      if (seen[k]) return;
+      seen[k] = true;
+      out.push({ word: term, group: group, level: severity, id: id || '' });
+    }
+    for (var j = 0; j < GROUPS.length; j++) {
+      var g = GROUPS[j];
+      var rx = new RegExp(g.pattern, 'gi'); var m;
+      while ((m = rx.exec(work)) !== null) {
+        if (!m[0]) { rx.lastIndex++; continue; }
+        var before = work.slice(0, m.index).split(/[，,。！？!?；;、\n]/).pop().slice(-11);
+        var negated = isProtected(m.index) || /(?:不|非|无|没有|未|并非)(?:是|含|用|做|加|承诺|代表|等于)?$/.test(before);
+        if (!negated && !guardedClause(m.index)) add(m[0], g.title, g.level, g.id);
+      }
+    }
+    // 软规则只用来抓额外漏词；同词已归入高危组时不重复列出。
+    for (var k2 = 0; k2 < SOFT.length; k2++) {
+      var r = SOFT[k2]; var rx2 = new RegExp(r.pattern, 'gi'); var m2;
+      while ((m2 = rx2.exec(work)) !== null) {
+        if (!m2[0]) { rx2.lastIndex++; continue; }
+        if (/^(?:不|无|没|别|禁止|避免)/.test(m2[0])) continue;
+        var b2 = work.slice(0, m2.index).split(/[，,。！？!?；;、\n]/).pop().slice(-16);
+        var protectedSoft = isProtected(m2.index) || /(?:不编|不承诺|不保证|不宣称|不宣传|不写|不采用|不使用|避免|禁止|严禁|不得|杜绝|不添加|不含|不引导|不诱导|不夸大|未核实|无依据)[^。！？!?；;，,\n]{0,12}$/.test(b2) || /^(?:不|无|没|别|禁止|避免|请勿|勿)/.test(m2[0]);
+        if (!protectedSoft && !guardedClause(m2.index)) add(m2[0], r.title, r.level, r.id);
+      }
+    }
+    return out;
+  }
+
+  function isChinese(text) { return /[\u3400-\u9FFF]/.test(text); }
+  function normalizeSpaces(v) {
+    return v.replace(/[ \t\u3000]{2,}/g, ' ')
+      .replace(/\u0000/g, '')
+      .replace(/([。！？!?])[ \t]+(?=[\u3400-\u9FFF【])/g, '$1')
+      .replace(/([，,；;、])[ \t]*[，,；;、]+/g, '$1')
+      .replace(/^[，,；;、。.\s]+/, '').replace(/[，,；;、：:\s]+$/, '')
+      .replace(/([。！？!?；;])[，,；;、]+/g, '$1')
+      .replace(/\n{3,}/g, '\n\n');
+  }
+  // 生成稿逐分句处理。纯英文按句号/问叹/逗号分句；中文在逗号、顿号、分号和句号处判断。
+  function splitParts(text) {
+    var parts = []; var cur = '';
+    var chars = Array.from(text);
+    for (var i = 0; i < chars.length; i++) {
+      var ch = chars[i]; cur += ch;
+      if ('\n。！？!?；;，,、'.includes(ch)) { parts.push(cur); cur = ''; }
+    }
+    if (cur) parts.push(cur);
+    return parts;
+  }
+  function hardRiskIn(part) {
+    var text = isChinese(part) ? compact(part) : String(part).trim();
+    for (var i = 0; i < GROUPS.length; i++) {
+      if (i === 0) continue; // absolute 可安全改写；其他组整句移除
+      var rx = new RegExp(GROUPS[i].pattern, 'gi'); var m;
+      while ((m = rx.exec(text)) !== null) {
+        if (!m[0]) { rx.lastIndex++; continue; }
+        var before = text.slice(0, m.index).split(/[，,。！？!?；;、\n]/).pop().slice(-18);
+        var neg = /(?:不|非|无|没有|未|并非|免|禁止|避免|严禁|不得|不要)(?:是|含|用|做|加|承诺|代表|等于|宣传|宣称|写|提|说|使用)?$/.test(before) || /(?:不承诺|不宣称|不宣传|禁止|严禁|不得|不要|避免|无依据|没有依据|未核实|杜绝|拒绝|不引导|不做|不以|不诱导|不保证|不写|不叫|不采用|不出现|不说|不用|不加|不含|不夸大|不靠|不拿|不靠|不通过|不设|不设置|不为)[^。！？；;\n]{0,12}$/.test(before);
+        if (!neg) { if (isChinese(text)) return 'risk'; if (/\b(?:wechat|weixin|whatsapp|telegram|dm me|private message me|add me on|follow\s+us|contact me on)\b/i.test(m[0])) return 'off'; return 'risk'; }
+      }
+    }
+    return null;
+  }
+  function softRiskIn(part) {
+    var text = isChinese(part) ? compact(part) : String(part).trim();
+    if (/(?:原价|划线价|只要|仅需|低至|全网最低|史上最低|骨折价|白菜价|亏本清仓|赔钱卖|地板价|白送|免费送)/.test(text) && /(?:元|¥|￥|[0-9一二三四五六七八九十百千万])/.test(text)) return true;
+    for (var i = 0; i < SOFT.length; i++) {
+      var r = SOFT[i]; var rx = new RegExp(r.pattern, 'gi'); var m;
+      while ((m = rx.exec(text)) !== null) {
+        if (!m[0]) { rx.lastIndex++; continue; }
+        var before = text.slice(0, m.index).split(/[，,。！？!?；;、\n]/).pop().slice(-18);
+        var neg = /(?:不|非|无|没有|未|并非|禁止|避免|严禁|不得|不要)(?:是|含|用|做|加|承诺|代表|等于|宣传|宣称|写|提|说|使用)?$/.test(before) || /(?:不承诺|不宣称|不宣传|禁止|严禁|不得|不要|避免|无依据|没有依据|未核实|杜绝|拒绝|不引导|不做|不以|不诱导|不保证|不写|不采用|不出现|不说|不用|不加|不含|不夸大|不靠|不拿|不通过)[^。！？；;\n]{0,12}$/.test(before);
+        if (!neg) return true;
+      }
+    }
+    return false;
+  }
+  function redactSoft(part) {
+    var v = String(part);
+    for (var i = 0; i < SOFT.length; i++) {
+      if (SOFT[i].id === 'price') continue;
+      var sx = new RegExp(SOFT[i].pattern, 'gi');
+      v = v.replace(sx, function (word, offset, full) {
+        var before = compact(full.slice(0, offset).split(/[，,。！？!?；;、\n]/).pop()).slice(-18);
+        if (/(?:不|非|无|没有|未|并非|禁止|避免|严禁|不得|不要)(?:是|含|用|做|加|承诺|代表|等于|宣传|宣称|写|提|说|使用)?$/.test(before) || /(?:不承诺|不宣称|不宣传|禁止|严禁|不得|不要|避免|无依据|没有依据|未核实|杜绝|拒绝|不引导|不做|不以|不诱导|不保证|不写|不采用|不出现|不说|不用|不加|不含|不夸大|不靠|不拿)[^。！？；;\n]{0,12}$/.test(before)) return word;
+        var rep = SOFT[i].replacement;
+        if (SOFT[i].id === 'absolute_soft' || SOFT[i].id === 'experience') return '';
+        return rep;
+      });
+    }
+    return v;
+  }
+  function scrubOne(text) {
+    var raw = String(text);
+    if (!raw || !isChinese(raw) && !/[A-Za-z]{3,}/.test(raw)) return raw;
+    // 以完整句子为单位判断。安全提示常在中间才出现“不编…／不做…”，不能把提醒句改残；
+    // 生成稿是整句清洗，保留提醒语义，诊断和原始 ASR 完全不走这条路径。
+    var lines = raw.split('\n');
+    var outLines = [];
+    for (var li = 0; li < lines.length; li++) {
+      var line = lines[li];
+      if (!line.trim()) { outLines.push(line); continue; }
+      var segments = line.match(/[^。！？!?；;]+[。！？!?；;]*/g) || [line];
+      var kept = [];
+      for (var si = 0; si < segments.length; si++) {
+        var sentence = segments[si];
+        var trailing = (sentence.match(/[。！？!?；;\s]+$/) || [''])[0];
+        var core = sentence.slice(0, sentence.length - trailing.length);
+        if (!core) continue;
+        var cleaned = cleanSentence(core, trailing);
+        if (cleaned != null) kept.push(cleaned);
+      }
+      outLines.push(joinSentenceParts(kept, line));
+    }
+    return normalizeSpaces(outLines.join('\n'));
+  }
+  // 否定指令/安全提醒里允许保留风险词本身，因为它们是“不要怎么写”的说明而不是新增承诺。
+  function isGuardSentence(sentence) {
+    var c = compact(sentence);
+    return /(?:禁止|严禁|不得|不要写|不写|避免|杜绝|不要使用|不使用|不沿用|勿用|不适合|不得用|不能写|不可写|不要承诺|不承诺|不建议|不夸大|不能宣称|不得宣称|不要宣称|不要口播|不口播|别写|别用|不要出现|不得出现|不得展示|不得宣传|不宣传|不宣称|无依据|未经核实|只描述|仅描述|没有凭证|不能证明|无法证明|不要编|不编造|不编|不采用|别喊|不喊|勿|拒绝|免于|不能直接|不要直接|不代表|不等于|不做站外|不做导流|不添加|不引导|不保证|不承诺|只按|只保留|只使用|只写|只讲|只留|只展示|不增加|不自行|不编造|不编|不加|不含|不出现|不虚构|不夸|不演|不拿|不靠|不参与|不接受|不提供|不生成|不得生成|不把|不让|不给|不帮|不制造|不鼓励|不要求|不发布|不去|不碰|不碰触|劝|不要|不可|不能|不要用|只用|只报|不另|不扩写|不扩大|不延长|不硬|不重复|不乱|不泄露|不写出|不带|不使用|不采用|不采纳|不纳入|不照|不虚构|不编|不得以|不得将|不得把|不得向|不用于|不得用于|不面向|不得宣称|不诱导|不误导|不作|不做出|不以|不通过|不借助|不凭|不空口)/.test(c);
+  }
+  function cleanSentence(core, trailing) {
+    // 整句是提醒/否定指令时，不把句中的风险词当作新承诺；出现转折词则继续按分句检查。
+    var compactCore = compact(core);
+    if (isGuardSentence(core) && !/(?:但是?|可是|却|反而|而是|不过|只是|还|也|仍|依然|照样|同样)/.test(compactCore)) return core + trailing;
+    if (/^(?:只写|只描述|只讲|只保留|只展示|只按|仅描述)/.test(compactCore) && /(?:不编造|不编|不生成|不使用|不采用|不夸大|不虚|不添|不提供)/.test(compactCore) && !/(?:但是?|可是|却|反而|而是|不过|只是)(?:还|也|能|会|可|要)?/.test(compactCore)) return core + trailing;
+    if (hardRiskIn(core)) return null;
+    if (/(?:原价|划线价|只要|仅需|低至|全网最低|史上最低|骨折价|白菜价|亏本清仓|赔钱卖|地板价|白送|免费送)/.test(compact(core)) && /(?:元|¥|￥|[0-9一二三四五六七八九十百千万])/.test(compact(core))) return null;
+    if (!softRiskIn(core)) return core + trailing;
+    if (!isChinese(core) && /[A-Za-z]{3,}/.test(core)) return null;
+    var parts = splitParts(core);
+    var out = '';
+    for (var i = 0; i < parts.length; i++) {
+      var part = parts[i];
+      if (hardRiskIn(part)) {
+        out = out.replace(/[，,；;、\s]+$/, '');
+        continue;
+      }
+      if (/(?:原价|划线价|只要|仅需|低至|全网最低|史上最低|骨折价|白菜价|亏本清仓|赔钱卖|地板价|白送|免费送)/.test(compact(part)) && /(?:元|¥|￥|[0-9一二三四五六七八九十百千万])/.test(compact(part))) {
+        out = out.replace(/[，,；;、\s]+$/, '');
+        continue;
+      }
+      if (softRiskIn(part)) {
+        var safe = redactSoft(part);
+        safe = normalizeSpaces(safe);
+        if (safe && /[\u3400-\u9FFFA-Za-z0-9]/.test(safe)) out += safe;
+        else out = out.replace(/[，,；;、\s]+$/, (m) => /[，,]/.test(m) ? '，' : '');
+      } else {
+        out += part;
+      }
+    }
+    out = normalizeSpaces(out);
+    out = out.replace(/^(?:的|是|也|还|而|但|却|和|与|及|并且|而且|还有|还能|再|又|更|才|就|都|不|没|很|非常|比较|超|太|只能|只|连|把|被|让|给|对|在|从|向|用|拿|跟|往|到|于|把它的)+(?=[\u3400-\u9FFF])/, '');
+    out = out.replace(/(?:的|是|也|还|而|但|却|和|与|及|并且|而且|还有|还能|再|又|更|才|就|都|很|非常|比较|只能|只)+$/, '');
+    out = out.replace(/[，,；;、]+$/g, '');
+    if (!out || !/[\u3400-\u9FFFA-Za-z0-9]/.test(out)) return null;
+    // 只剩「这双鞋」这类没有谓语的主语残片时，不把它硬拼进下一个安全句。
+    if (isChinese(out) && out.length < 8 && /^(?:这双|这款|这件|这个|它|鞋子|商品)/.test(out)) return null;
+    // 只有词或没有谓语的两三字噪声，宁可留给下一次保底清洗，不输出到用户眼前。
+    if (isChinese(out) && out.replace(/[，,；;、\s]/g, '').length < 4 && !/[0-9]/.test(out)) return null;
+    var merged = out + trailing;
+    // 主语后丢了风险谓语的残片（如「鞋底是。」）换成安全边界句。
+    if (/[\u3400-\u9FFF]是[，,。！？!?\s]*$/.test(merged)) return null;
+    return merged;
+  }
+  function joinSentenceParts(kept, original) {
+    if (!kept.length) return '';
+    var joined = kept.join('');
+    return joined;
+  }
+
+  // 对外只承诺清洗生成稿；遇到未知或误判不把安全提示改反。二次检查保证不留下仍可正向命中的词。
+  function scrub(input, depth) {
+    if (input == null) return input;
+    if (Array.isArray(input)) return input.map(function (x) { return scrub(x, depth); });
+    if (typeof input === 'object') {
+      // 只处理纯 JSON 数据，不改 Date/RegExp/Map 等对象。
+      if (Object.getPrototypeOf(input) !== Object.prototype && Object.getPrototypeOf(input) !== null) return input;
+      var out = {};
+      for (var key of Object.keys(input)) out[key] = scrub(input[key], depth);
+      return out;
+    }
+    if (typeof input !== 'string') return input;
+    if (!isChinese(input) && !/[A-Za-z]{3,}/.test(input)) return input;
+    // 整段都是安全提醒/禁止指令且没有正向风险时，原样保留标点与分号，避免把提醒句改残。
+    if (isGuardOnly(input) && riskList(input).length === 0) return input;
+    var d = depth == null ? 0 : depth;
+    var v = scrubOne(input);
+    if (d < 2 && riskList(v).length > 0) {
+      // 残余命中时按行再清洗；若仍不能消除，丢掉有残词的行，而不是把敏感字面留给用户。
+      v = v.split('\n').map(function (line) {
+        var r = riskList(line);
+        return r.length ? scrubOne(line) : line;
+      }).filter(function (line) { return riskList(line).length === 0; }).join('\n');
+      if (d < 1) v = scrub(v, d + 1);
+    }
+    return normalizeSpaces(v);
+  }
+  function isGuardOnly(text) {
+    var lines = String(text).split('\n').map(function (line) { return line.trim(); }).filter(function (line) { return line.length > 0; });
+    if (!lines.length) return false;
+    for (var i = 0; i < lines.length; i++) if (!isGuardSentence(lines[i])) return false;
+    return true;
+  }
+  // 对“整句删除后会留下孤立引导词”的模板句做一次收口。只处理生成结果，不碰原始诊断。
+  function polish(text) {
+    return String(text == null ? '' : text).replace(/([，,；;])\s*(?:还|也|并且|而且|再|但|但是|却|而且|顺便|还能|还能)+?[。！]?/g, function (m, p) { return m; })
+      .replace(/[，,；;、]+(?=[。！？!?])/g, '').replace(/[（(]\s*[）)]/g, '').replace(/[，,；;、]{2,}/g, '，').replace(/^[，,；;、。\s]+/, '');
+  }
+
+  // 生成稿和警告只用这些不含风险原词的类别名；原词只留在诊断/词库页面。
+  const RISK_LABELS = { absolute: '极限与保证用语', health: '医疗功效与背书', proof: '数据与背书', off: '联系与交易引导', follow: '互动诱导', ingest: '联系与互动引导', price: '价格夸大或虚假优惠', scarcity: '稀缺催单', rank: '排名与资质', medical: '医疗功效', effect: '效果数值承诺', absolute_soft: '极限与保证用语', experience: '体验对比', numbers: '数据与背书', guarantee: '保证性用语', price_soft: '价格与促销', soft_en_abs: '英文保证用语', soft_en_platform: '英文联系引导', soft_en_interact: '英文互动诱导', soft_en_all: '英文极限保证用语' };
+  const library = [
+    { bad: '最安全 / 最靠谱 / 最值得 / 最舒服 / 最显瘦 / 最显高', why: '绝对化保证；个人体验不能替所有人打包票', good: '我自己穿下来更满意 / 同机位实拍对比，感受因人而异', level: '高危', group: '绝对化用语' },
+    { bad: '临床验证 / 临床试验 / 医生推荐 / 专家推荐 / 权威认证 / 冠军推荐', why: '医疗功效或无授权、无依据背书；普通商品不能承诺医疗效果', good: '真实、可查的检测项目与范围；没有凭证就不说', level: '高危', group: '医疗与功效' },
+    { bad: '治愈脚痛 / 抗菌率 99% / 抑菌 / 根治脚气 / 矫正足弓 / 永久防臭', why: '普通鞋服不得宣称治病，抗菌、防臭等功效需检测依据', good: '鞋底软弹、鞋面纹理、真实材质；不扩大报告范围', level: '高危', group: '医疗与功效' },
+    { bad: '保证正品 / 保证有效 / 质量保证 / 无效退款 / 永不磨脚', why: '无条件保证、效果或时效承诺，无法证明', good: '以实物、商品页和实际试穿感受为准，个人差异不同', level: '高危', group: '绝对化用语' },
+    { bad: '好评率 99% / 销量 10 万双 / 复购率 80% / 评论区 800 条', why: '无依据销量、评价或复购数据，易构成虚假宣传', good: '只用商品页或后台可查的真实数据，标明出处与日期', level: '高危', group: '数据与背书' },
+    { bad: '永不掉色 / 永不渗水 / 穿三年不坏 / 1 天见效 / 立刻见效', why: '无条件的耐用、防水、时效承诺；效果受使用条件影响', good: '按真实材质和检测口径说，说明使用边界，不承诺寿命', level: '高危', group: '保证性承诺' },
+    { bad: '加QQ / 微信号 / 扫码 / 二维码 / 私聊下单 / 私下转账', why: '疑似站外导流或私下交易，平台通常不允许', good: '只引导站内小黄车、商品页或直播间', level: '高危', group: '互动与导流' },
+    { bad: '好评返现 / 朋友圈集赞 / 分享解锁 / 关注抽奖 / 扣111', why: '以优惠、福利或资格换取互动，属于诱导互动', good: '直接给站内商品页信息，不以互动换优惠', level: '高危', group: '互动与导流' },
+    { bad: '销量第一 / 顶级 / 天花板 / 第一品牌 / 唯一选择 / 国家级', why: '排名、等级和资质需真实依据与限定范围，普通带货容易误导', good: '用可查的工艺、材质或真实凭证替代', level: '高危', group: '绝对化用语' },
+    { bad: '原价 599 今天 199 / 只要 99 / 全网最低 / 史上最低 / 骨折价', why: '虚构原价、虚假比价或夸大优惠；只按真实商品页报价', good: '今天页面到手价 XX 元，活动与库存以页面为准', level: '高危', group: '价格与促销' },
+    { bad: '最后 10 单 / 明天涨价 / 马上恢复原价 / 限时秒杀 / 手慢无', why: '无真实库存和活动依据的虚假稀缺、催单', good: '不口播库存和倒计时；活动规则以页面为准', level: '中危', group: '价格与促销' },
+    { bad: '踩屎感 / 不累脚 / 不磨脚 / 不挤脚 / 零负担 / 雨天随便跑', why: '体验或安全保证，脚型、袜厚、地面不同差异大', good: '按压回弹、上脚走两步、同机位对照；标注个人感受', level: '中危', group: '体验与对比' },
+    { bad: '100% guaranteed / guaranteed results / risk-free / cure / treats / anti-bacterial', why: '英文保证、医疗或抗菌功效承诺，与中文规则同样拦截', good: '改为可核对的材质、动作与个人体验；不用绝对保证', level: '高危', group: '英文与双语' },
+    { bad: 'WhatsApp / WeChat / add me on / follow for discount / only 3 left', why: '英文站外导流、诱导互动和虚假稀缺，同样存在平台风险', good: '只保留站内购物动作和真实商品页信息', level: '高危', group: '英文与双语' }
+  ];
+  return { scrub: scrub, polish: polish, riskList: riskList, guard: isGuardSentence, library: library, labels: RISK_LABELS, groups: ALL.map(function (r) { return { id: r.id, title: r.title, group: r.group || r.title, level: r.level, pattern: r.pattern }; }), hardPatterns: GROUPS.slice(1).map(function (g) { return g.pattern; }), softPatterns: SOFT.map(function (r) { return r.pattern; }) };
+});
+
+</script>
+<script>
 /* 老文 · 纯 JS 规则引擎（iPad / Windows / 任意浏览器离线运行，零依赖、零网络、零 Token）
  * 由 work/web/src 的 Swift 规则引擎逐函数移植；对拍脚本见 test/parity.mjs。
  * 挂载：window.QCEngine（浏览器）或 module.exports（Node 测试）。
  */
 (function (root, factory) {
-  const E = factory();
+  const sensitive = typeof module === 'object' && module.exports ? require('./sensitive.js') : root.QCSensitive;
+  const E = factory(sensitive);
   if (typeof module === 'object' && module.exports) module.exports = E;
   if (root) root.QCEngine = E;
-})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+})(typeof globalThis !== 'undefined' ? globalThis : this, function (SENSITIVE) {
   'use strict';
+  const SENS = SENSITIVE || { scrub: (x) => x, polish: (x) => x, riskList: () => [], groups: [] };
   const STATUS_COLOR = { hit: 'green', partial: 'amber', miss: 'red', unclear: 'muted' };
   const STATUS_BG = { hit: 'green', partial: 'amber', miss: 'red', unclear: 'muted' };
   const PA = {"placeholders":["〔待填","〔填","〔待补","待补拍","待填写","TODO","TBD","[待填","[to fill","[待补"],"durationCues":["时长","秒","duration","seconds","second","about","约"],"shotCues":["分镜","镜头","硬切","运镜","推近","拉近","特写","近景","全景","中景","跟拍","固定机位","机位","构图","切镜","shot","close-up","close up","cut","camera","b-roll","frame"],"lightingCues":["光线","自然光","柔光","窗边","逆光","侧光","补光","暖光","冷光","暗调","棚拍","亮度","照明","lighting","natural light","soft light","backlight","warm light","studio"],"colorCues":["色调","色彩","饱和","暖色","冷色","低饱和","高饱和","奶油色","电影感","胶片","滤镜","白平衡","color","tone","saturation","palette","filmic","grade"],"styleCues":["写实","生活流","电影感","纪录片","广告片","商业广告","商业质感","UGC","手机拍摄","实拍","胶片","综艺","口播","种草","vlog","cinematic","realistic","handheld","documentary","commercial","authentic"],"compositionCues":["竖屏","横屏","方形","画幅","9:16","16:9","1:1","4:5","3:4","分辨率","1080","4K","1080p","vertical","horizontal","aspect ratio","resolution"],"subjectCues":["鞋","靴","衣服","外套","羽绒服","裤子","裙子","袜子","包","面霜","精华","面膜","口红","粉底","洗发水","咖啡","茶","锅","杯","耳机","手机","家电","产品","商品","宝贝","模特","人物","女生","男生","主播","达人","sneaker","shoe","product","model","woman","man"],"sceneCues":["居家","客厅","卧室","厨房","木地板","街","室外","户外","室内","办公室","地铁","客厅","窗边","桌面","台面","背景","门店","货架","工厂","studio","indoor","outdoor","home","room","kitchen","office","studio","background","floor"],"actionCues":["走两步","走路","上脚","按压","弯折","捏","转身","抬手","低头","拿起","展示","演示","打开","涂抹","翻炒","倒入","走近","点头","微笑","比划","walk","press","bend","turn","pick up","demonstrate","open","pour","apply","smile","gesture","move"],"dialogueCues":["口播","台词","对白","说话","讲解","旁白","画外音","配音","原声","语音","dialogue","voice-over","voiceover","narration","speaking","speech","spoken","line"],"audioCues":["收音","清晰","语速","自然","普通话","中文","音效","环境声","配乐","BGM","bgm","麦克风","杂音","clean audio","mandarin","chinese","clear voice","sound effect","ambient sound"],"musicCues":["BGM","bgm","BGM","背景音乐","配乐","音乐","节拍","卡点","music","soundtrack","beat"],"continuityCues":["连续","保持","一致","不变","连贯","前后一致","consisten","maintain","same","continuous","continuity"],"qualityCues":["画质","清晰","锐利","细节","质感","分辨率","1080","4K","1080p","high quality","sharp","detail","quality","4K"],"negativeCues":["不要","不出现","避免","禁止","不得","无","排除","avoi","never","no ","without","exclude"],"audienceCues":["人群","姐妹","女生","男生","宝妈","妈妈","通勤","上班族","学生","小个子","微胖","敏感肌","油皮","干皮","怕冷","久站","爱出汗","目标人群","受众","audience","women","men","moms","students","commuters","beginners"],"painCues":["痛点","板脚","累脚","磨脚","挤脚","掉跟","闷脚","出汗","打滑","怕滑","太重","麻烦","尴尬","显腿短","显矮","显胖","不好看","不舒服","白花钱","难洗","油腻","爆痘","干燥","起皮","卡粉","脱妆","掉色","难打理","容易坏","累","闷","尴尬","担心","烦","别划走","别再","先别","痛","麻烦","problem","pain","tired","embarrass","sweat","hard to","annoy"],"benefitCues":["利益","好处","省","更","轻松","舒服","干爽","安心","显高","显瘦","显白","显腿长","治愈","放心","不怕","不用担心","让你","帮你","穿一天","久站不累","不板脚","不累脚","不闷脚","不挤脚","不磨脚","so you can","helps you","easier","more comfortable","feel","enjoy","no longer"],"proofCues":["证据","实拍","实测","演示","对比","同机位","同条件","对照","按压","弯折","翻转","称重","电子秤","淋水","泼水","贴近","近景","特写","检测报告","成分表","面料","材质","纹路","结构","回弹","吸收","proof","evidence","demonstrat","compare","side by side","close-up","close up","test","swatch","texture","structure","macro"],"trustCues":["信任","凭证","认证","检测报告","检测","认证","资质","专利","销量","好评","评价","复购","回头客","无理由","退换","运费险","质保","售后","旗舰店","正品","品牌授权","门店","医生","专家","推荐","口碑","trust","proof of","certif","warranty","review","rating","guarantee","authentic","patent"],"riskTrustCues":["销量第一","全网第一","国家级","顶级","最好的","绝对","百分百","100%","零风险","无副作用","永久","永不","根治","治疗","治愈","药效","医用","抗菌","除菌","抑菌","防臭","除臭","美白","祛斑","抗衰老","最好","最强","万能","唯一","首个","全网最低","史上最低","保证","必爆","稳赚","限时","仅剩","最后一天","抢完","恢复原价","原价","立减","满减","买一送一","加微信","私信","VX","vx","微信号","加QQ","站外","私下交易"],"ctaCues":["结尾","转化","小黄车","购物车","左下角","右下角","下单","拍下","点击","点进","链接","商品页","直播间","进店","领券","领券","入手","买它","带走","选尺码","尺码","优惠券","CALL TO ACTION","call to action","CTA","cta","shop now","buy now","add to cart","click","link","order","purchase"],"rhythmCues":["节奏","快","慢","紧凑","利落","前 3 秒","前3秒","黄金 3 秒","开头","片头","收口","卡点","pacing","fast-paced","fast paced","hook","three seconds","3 seconds","opening","rhythm","timing"],"vagueWords":["好看","高级","舒服","质感","氛围","自然一点","有感觉","搞笑一点","随性","休闲","震撼","爆款感","网感","生动","真实一点","专业一点"],"englishAllowedFields":["prompt_en","英文提示词"],"subjectNouns":["羽绒服","休闲鞋","运动鞋","雪地靴","马丁靴","面霜","精华","口红","咖啡","耳机","外套","跑鞋","短靴","靴子","女鞋","男鞋","鞋"],"subjectModifiers":["豆沙色","焦糖色","咖啡色","卡其色","牛仔蓝","奶白色","奶咖色","黑色","白色","米色","米白","杏色","卡其","棕色","驼色","灰色","深灰","浅灰","银色","金色","红色","酒红","粉色","蓝色","藏青","绿色","紫色","黄色","橙色","花色","撞色","裸色","透明","彩色","一脚蹬","软底","硬底","厚底","薄底","平底","低跟","粗跟","细跟","高跟","低帮","高帮","中帮","系带","包跟","包头","露趾","网面","飞织","针织","帆布","真皮","头层","牛皮","羊皮","麂皮","绒面","漆皮","胶底","加绒","加厚","短绒","保暖","透气","轻便","复古","休闲","运动","跑步","通勤","百搭","新款","圆头","方头","尖头","德训","老爹","宽头","大码","小码"],"contradictoryPairs":[["开头说不设片头，后面又要求加片头动画","",[]],["要求写实实拍，又要求画面完全由 AI 电影特效构成","写实",["电影特效","纯CG","全CG","动画电影","二次元","动漫风"]],["要求竖屏素材，又要求横屏成片","竖屏",["横屏成片","做成横屏","横屏输出"]],["口播是中文普通话，又要求全程英文讲解","普通话",["全程英文","英文讲解","英语口播","英文口播"]],["要求真实自然，又同时要求夸张表演或大特效","自然",["夸张表情","夸张表演","大特效","爆炸"]],["一边要干净无字幕，一边又要花字、字幕","无字幕",["加花字","加字幕","添加字幕"]]]};
@@ -573,6 +938,18 @@ table.tbl td.nowrap, table.tbl th.nowrap { white-space: nowrap; }
   }
   function addUnique(note, list) { if (!list.includes(note)) list.push(note); }
   function addUniqueAll(notes, list) { for (const n of notes) addUnique(n, list); }
+  // 生成稿和警告只写不含风险原词的类别名；原词只保留在原文诊断与词库页面。
+  function poRiskLabelsFromHits(hits, fallback) {
+    const labels = [];
+    for (const hit of hits || []) { const label = (SENS.labels && SENS.labels[hit.id]) || hit.group || ''; if (label && !labels.includes(label)) labels.push(label); }
+    if (!labels.length && fallback && !labels.includes(fallback)) labels.push(fallback);
+    return labels;
+  }
+  function poRiskRuleLabel(index) {
+    const labels = ['极限与保证用语','医疗功效与背书','联系与交易引导','互动诱导','稀缺催单','价格夸大或虚假优惠','保证性用语','效果数值与承诺','排名与资质','保证性用语','英文保证用语','英文联系引导','英文互动诱导','英文极限保证用语'];
+    return labels[index] || '其他风险表达';
+  }
+  function poRiskRuleNote(index) { return (PO.riskRules[index] || {}).note || ''; }
 
   // ---- clauses / risk ----
   function poClauses(text) {
@@ -807,10 +1184,13 @@ table.tbl td.nowrap, table.tbl th.nowrap { white-space: nowrap; }
     const raw = poKnownValue(input.sourceAudience);
     if (raw) {
       const risks = poRiskNotes(raw);
-      if (risks.length) {
-        risks.forEach(note);
+      if (risks.length || (SENS.riskList ? SENS.riskList(raw).length > 0 : false)) {
+        const labels = poRiskLabelsFromHits((SENS.riskList ? SENS.riskList(raw) : []), '');
+        for (let i = 0; i < PO.riskRules.length; i++) { if (risks.includes(poRiskRuleNote(i))) { const label = poRiskRuleLabel(i); if (label && !labels.includes(label)) labels.push(label); } }
+        if (labels.length) labels.forEach(note);
         const stripped = poClean(poStripRiskClauses(raw));
-        if (stripped) return poClip(stripped, 26);
+        // 还含残余风险词时只取安全前缀，不把目标人群写坏；拿不到安全人群就用方向默认人群。
+        if (stripped && (!SENS.riskList || SENS.riskList(stripped).length === 0)) return poClip(stripped, 26);
       } else return poClip(raw, 26);
     }
     if (direction) return (PO_GUIDES[direction] || {}).audience;
@@ -828,16 +1208,50 @@ table.tbl td.nowrap, table.tbl th.nowrap { white-space: nowrap; }
     return ends.length ? Math.max(...ends) : 0;
   }
   function poPlan(input) {
+    // 原文只用于识别风险与统计；真正进入新稿的字段在 poPlanBuild 中逐项用 safeField 清洗。
+    input = Object.assign({}, input || {});
+    input.__factHadRisk = !!(input.fact && String(input.fact).trim() && SENS.scrub(input.fact) !== String(input.fact));
+    return poPlanBuild(input);
+  }
+  function poPlanBuild(input) {
     const rawZh = _trim(input.currentChinese);
     const original = poSourceDirection(input);
     const target = poResolvedDirection(input);
     const selected = target ? PO_GUIDES[target] : null;
+    // 警告只写不含风险原词的类别名；原词只留在原文诊断和敏感词库页面。
     const warnings = [];
     let removedRiskLines = poRiskyClauseCount(rawZh);
-    addUniqueAll(poRiskNotes(rawZh), warnings);
+    // 同一类风险只保留一个类别名；旧规则与统一词库可能指向同一个安全类别。
+    const addRiskLabels = (labels) => { for (const label of labels) if (label) addUnique(label, warnings); };
+    const labelsFromText = (value) => {
+      const labels = [];
+      const rawNotes = poRiskNotes(value);
+      // 统一敏感词库是类别名的唯一来源；旧关键词规则只补“有没有风险”，不再单独造名字。
+      const sensHits = SENS.riskList ? SENS.riskList(value) : [];
+      if (sensHits.length) {
+        for (const hit of sensHits) {
+          const label = (SENS.labels && SENS.labels[hit.id]) || hit.group || '';
+          if (label && /[\u3400-\u9FFF]/.test(label) && !labels.includes(label)) labels.push(label);
+        }
+      } else {
+        for (let i = 0; i < PO.riskRules.length; i++) { if (rawNotes.includes(poRiskRuleNote(i))) { const label = poRiskRuleLabel(i); if (label && !labels.includes(label)) labels.push(label); } }
+      }
+      return labels;
+    };
+    const addTextRisks = (value) => { if (value) addRiskLabels(labelsFromText(value)); };
+    const riskGroups = [];
+    for (const value of [rawZh, input.fact || '', input.sourceAudience || '', input.sourceProof || '', input.sourcePrice || '', input.sourceLiveRoom || '']) {
+      for (const label of labelsFromText(value)) if (!riskGroups.includes(label)) riskGroups.push(label);
+    }
+    for (const line of (input.dialogue || [])) for (const label of labelsFromText(line.text || '')) if (!riskGroups.includes(label)) riskGroups.push(label);
+    for (const note of Object.values(input.shotNotes || {})) for (const label of labelsFromText(note || '')) if (!riskGroups.includes(label)) riskGroups.push(label);
+    if (riskGroups.length) addUnique('原稿命中风险类别：' + riskGroups.join('、') + '；已从新稿拦截，只保留可核对的信息。', warnings);
+    // 总览只写一条“命中风险类别”；下面如还有提示，只补充可核对的价格等边界，不再重复逐类列名。
     const record = (text, count) => {
       const found = poRiskNotes(text);
-      addUniqueAll(found, warnings);
+      const sens = (SENS.riskList ? SENS.riskList(text) : []);
+      if (sens.length) addRiskLabels(labelsFromText(text));
+      else { if (found.length) addRiskLabels(labelsFromText(text)); }
       removedRiskLines += (count && count > 0) ? count : poRiskyClauseCount(text);
       return found;
     };
@@ -864,7 +1278,7 @@ table.tbl td.nowrap, table.tbl th.nowrap { white-space: nowrap; }
     const genericProofZh = poGenericProof(kind);
     const proofZh = selected ? selected.proofZh : genericProofZh;
 
-    let rawFact = poUsableFact(input);
+    let rawFact = input.__factHadRisk === true ? null : poUsableFact(input);
     const factInputHadRisk = rawFact != null && poRiskNotes(rawFact).length > 0;
     if (rawFact != null && record(rawFact).length > 0) rawFact = null;
     const factDirection = rawFact != null ? poSelectableFactDirection(rawFact) : null;
@@ -941,8 +1355,9 @@ table.tbl td.nowrap, table.tbl th.nowrap { white-space: nowrap; }
       if (poRiskNotes(sourcePrice).length === 0 && poPriceCount(sourcePrice) === 1 && normalized) price = normalized;
       else { price = null; if (record(sourcePrice).length === 0) addUnique('价格填写无法核实或同时出现多个金额：不写入新稿，只保留商品页可核对的单一价格。', warnings); }
     } else {
-      price = poPriceFromText(rawZh, false);
-      if (!price && priceRisk) addUnique('原稿价格带夸大、虚构原价或虚假优惠风险，未写入新稿；只按真实商品页报价。', warnings);
+      // 不直接从带风险词的原文里提取金额；只有当前输入明确、可核对的 sourcePrice 才写入价格。
+      price = null;
+      if (priceRisk) addUnique('原稿价格带夸大、虚构原价或虚假优惠风险，未写入新稿；只按真实商品页报价。', warnings);
     }
     const priceZh = price ? '可核对的价格信息：「' + price + '」。只有与当前商品页或直播间一致才可口播，不自行计算新价格、折扣、满减或赠券。' : '未写入具体金额或优惠；价格、活动与库存以真实页面或直播间为准，不编数字，不自行计算新价格。';
     const cartCue = rawZh.includes('小黄车') || rawZh.includes('购物车');
@@ -983,12 +1398,12 @@ table.tbl td.nowrap, table.tbl th.nowrap { white-space: nowrap; }
 
     const zhHook = '前 ' + poTime(firstEnd) + ' 秒抓停：首镜直接出现' + kind + '与真实使用动作或可感知的痛点场景，不用无关片头、品牌历史、logo 动画或静态摆拍。首句点名「' + who + '」并直陈一个具体麻烦，建议中文口播：「' + hookLine + '」。本片只承诺一条能兑现的主线「' + keywordZh + '」，后面的画面与口播必须一起兑现，不并列堆多个卖点。';
     const zhPain = '目标人群：「' + who + '」。具体困扰：' + (selected ? selected.pain : '一个明确场景里的真实使用麻烦') + '。放在前 ' + poTime(firstEnd) + ' 秒，用首句、表情或使用动作自然带出；只聚焦一个麻烦，不写「很多人都需要」这类空泛描述。共鸣不能编造用户身份或虚假场景。';
-    const zhSelling = '唯一主线：' + keywordZh + '。' + (selected == null ? '先确认一个真实、有实物支持的功能主线。' : '主线来自当前提示词或所选方向，必须先核对实物、商详与真实卖点。') + '利益翻译：' + benefitZh + '。' + factZh + ' 只讲透这一条；不增加未确认的功效、数值、对比结论或保证。';
+    const zhSelling = '单主线：' + keywordZh + '。' + (selected == null ? '先确认一个真实、有实物支持的功能主线。' : '主线来自当前提示词或所选方向，必须先核对实物、商详与真实卖点。') + '利益翻译：' + benefitZh + '。' + factZh + ' 只讲透这一条；不增加未确认的功效、数值、对比结论或保证。';
     const zhProof = '中段 ' + poSpan(middleStart, middleEnd) + ' 围绕主线安排可拍的证据：' + proofZh + '。这是待实拍或待核对的镜头指令，不是已经做过检测、已经实测或已经有效的结论。原片或实物没有对应证据就标为「待补拍」，不靠滤镜、音效、剪接或夸张表情制造结果。';
     const zhCta = '结尾 ' + poSpan(tailStart, targetSeconds) + ' 回到同一人群「' + who + '」并接住开头承诺，只留一个动作。' + ctaZh;
     const zhRhythm = '目标时长约 ' + poTime(targetSeconds) + ' 秒。节奏预算：' + poSpan(0, firstEnd) + ' 首镜抓停并点出人群痛点；' + poSpan(middleStart, middleEnd) + ' 展示单主线利益与对应证据；' + poSpan(tailStart, targetSeconds) + ' 单一转化收口。当前分镜素材：' + sourceShotZh + '。优先沿用真实动作顺序和已有硬切；时间预算用于新片节奏，不覆盖原片实测时间码，不凭空拆假镜头。按每句口播实际配音时长排动作；口播太赶就删减内容，不把声音加速到听不清。BGM 如后续添加，须有商用授权，不假定原片音乐能复用。';
 
-    const zh = [
+    const zhRaw = [
       'AI 视频生成提示词 · 千川爆款框架七段优化稿',
       '【使用边界】\n这是用于生成新视频的待核对提示词草稿，不是已经完成的检测、实测、投放结论，也不保证爆款。产品功能、材质、数字、价格、活动、库存、销量、评价和凭证都必须有真实依据；未确认就不生成、不口播。',
       '【原片画面基准｜保留当前输入，不擅自换主体】\n画幅：' + aspectZh + '。当前时长输入：约 ' + poTime(d > 0 ? d : targetSeconds) + ' 秒。\n主体与穿搭：' + subjectZh + '。\n场景与背景：' + sceneZh + '。\n光线与色调：' + toneZh + '。\n风格与质感：' + styleZh + '。\n季节线索：' + seasonZh + '。\n声音线索：' + audioRaw + '。',
@@ -1003,16 +1418,40 @@ table.tbl td.nowrap, table.tbl th.nowrap { white-space: nowrap; }
       '【说话台词 / 口播脚本｜仅用音轨转写或当前改稿】\n' + dialogueZh + '\n只按已核对的时间轴口播；中文普通话自然清晰，不强行添加对口型正面镜头，画面不露脸时用画外口播。未列出的句子不新增。BGM 如后续添加，须有商用授权，不假定原片音乐能复用。',
       '【画面连续性与生成限制】\n保持商品形状、颜色、材质、人物特征、服装、手部结构与左右方向一致；动作自然连续，不穿模、不闪烁、不变形、不多出肢体。商品细节以实物与核对后的参考为准；不添加水印、无关 logo 或乱码文字。生成结果不能当作真实检测、实际测试或用户见证。'
     ].join('\n\n');
+    // 提示词是分段模板。只对由用户字段拼出的分句做清洗，固定安全说明不整段重写，
+    // 避免“不要写……”这类说明被误删；最后由 scrub 兜底拦截残余风险词。
+    const zhBlocks = zhRaw.split('\n\n').map((block) => {
+      if (block.startsWith('AI 视频生成提示词') || block.startsWith('【使用边界】') || block.startsWith('【画面连续性与生成限制】')) return block;
+      // 只清理由用户字段填充的句子，模板里的固定安全句原样保留。
+      const parts = block.split('\n');
+      const userFieldLine = (line) => /^(主体与穿搭：|场景与背景：|光线与色调：|风格与质感：|季节线索：|声音线索：|利益翻译：|真实产品细节：|卖家直接提供的可举证信任状：|分镜 )/.test(line);
+      return parts.map((line) => {
+        if (!userFieldLine(line)) return line;
+        // 解释性固定句不拆；仅对夹在「」内的用户字段清洗。
+        if (line.includes('「') || line.includes('『')) {
+          const m = line.match(/^([^「『]*)[「『]([^」』]*)[」』](.*)$/);
+          if (m) return m[1] + '「' + SENS.scrub(m[2]) + '」' + m[3];
+        }
+        const idx = line.indexOf('：');
+        if (idx >= 0 && /^(主体与穿搭|场景与背景|光线与色调|风格与质感|季节线索|声音线索)：/.test(line)) return line.slice(0, idx + 1) + SENS.scrub(line.slice(idx + 1));
+        return line;
+      }).join('\n');
+    });
+    const zh = SENS.scrub(zhBlocks).filter((block) => String(block || '').trim()).join('\n\n');
 
     const summary = '已按千川七段框架整理成一份新的中文提示词草稿：钩子、痛点人群、单主线利益、实拍证据、信任边界、结尾转化、目标时长与节奏。保留当前画面基准、可用的真实分镜与安全台词；这是待核对的生成指令，不会生成视频，也不保证爆款。';
     const factNote = fact == null ? '真实产品细节仍是占位，使用前必须先补齐并核对。' : '已填入并确认的真实细节只用于本次主线，仍需与实物、商详一致。';
     const replaceNote = '把原稿里泛泛的外观展示、并列卖点和缺少证据的形容，改成围绕「' + targetLabel + '」的一条可拍主线；钩子、痛点、利益、证据与收口一起换。' + factNote + ' ' + (price ? '价格仅保留为可核对的「' + price + '」，不另算优惠。' : '没有可核对的单一价格，不报金额。');
     const keepNote = '保留当前输入中的主体、场景、光线、风格、画幅、原片真实分镜时间码与动作顺序，以及未触发风险拦截的当前台词和改稿。原片时长与分镜是素材基准；七段节奏是待制作的新片指令，不等于已经达到相应完播或转化。';
-    return {
+    const safeOut = SENS.scrub({
       targetSeconds, chinese: zh, summary, originalDirection: original, direction: target,
       directionNote, replaceNote, keepNote, caution, warnings, price, fact,
       sourceHadDialogue: hadDialogue, blockedDialogueCount, removedRiskLines
-    };
+    });
+    // 模板自身的安全提醒不进入 scrub 的删除逻辑；用户输入字段在进模板前已经清洗。
+    safeOut.chinese = String(safeOut.chinese || zh || '').replace(/\n{2,}/g, '\n\n');
+    safeOut.warnings = (safeOut.warnings || []).filter((w) => String(w || '').trim());
+    return safeOut;
   }
 
 
@@ -1064,7 +1503,7 @@ table.tbl td.nowrap, table.tbl th.nowrap { white-space: nowrap; }
     }
     return null;
   }
-  function paIsSafe(value) { return poRiskNotes(value).length === 0; }
+  function paIsSafe(value) { return (SENS.riskList ? SENS.riskList(value).length === 0 : true) && poRiskNotes(value).length === 0; }
   function paCleanSafe(raw, max) {
     const trimmed = _trim(raw).replace(/^[，。,.；;！!？? 　]+/, '').replace(/[，。,.；;！!？? 　]+$/, '');
     if (!trimmed) return null;
@@ -1134,7 +1573,16 @@ table.tbl td.nowrap, table.tbl th.nowrap { white-space: nowrap; }
     const firstPart = paPrefixChars(lines.slice(0, 2).join('，'), 160);
     const factors = [];
     const issues = [];
-    const warnings = poRiskNotes(text);
+    const ruleWarnings = poRiskNotes(text);
+    const riskHits = SENS.riskList ? SENS.riskList(text) : [];
+    const riskLabels = [];
+    // 统一敏感词库有命中时只按它的类别名；旧关键词规则仅在词库无命中时兜底。
+    if (riskHits.length) {
+      for (const hit of riskHits) { const label = (SENS.labels && SENS.labels[hit.id]) || hit.group || ''; if (label && !riskLabels.includes(label)) riskLabels.push(label); }
+    } else {
+      for (let i = 0; i < PO.riskRules.length; i++) { if (ruleWarnings.includes(poRiskRuleNote(i))) { const label = poRiskRuleLabel(i); if (!riskLabels.includes(label)) riskLabels.push(label); } }
+    }
+    const warnings = riskLabels.length ? riskLabels : [];
     const isEnglishOnly = !_hasCJK(text);
     const addFactor = (code, title, max, score, status, evidence, gap, fix) => factors.push(paFactor(code, title, max, score, status, evidence.filter(Boolean), gap, fix));
 
@@ -1397,6 +1845,9 @@ table.tbl td.nowrap, table.tbl th.nowrap { white-space: nowrap; }
     }
 
     const plan = poPlan(input);
+    const safeFact = plan.fact;
+    input.fact = safeFact || '';
+    input.factConfirmed = safeFact != null && safeFact !== '';
     const notes = [];
     notes.push('分数只评提示词的结构与清晰度，不代表成片质量、播放量或能否过审。');
     notes.push(warnings.length === 0 ? '本地规则未发现明显风险表达；仍以平台审核与实物核对为准。' : '已拦截或提醒 ' + warnings.length + ' 类风险表达，风险原句不进新稿。');
@@ -1415,7 +1866,7 @@ table.tbl td.nowrap, table.tbl th.nowrap { white-space: nowrap; }
       factors.some((f) => f.code === 'G1' && f.score > 0) ? '带了连续性或禁止项约束' : null,
       plan.fact != null ? '已带入一条可核对的真实产品细节' : null
     ].filter(Boolean);
-    return { input: text, score, band, summary: '结构分按画面参数、动作节奏、台词声音、千川框架四组检查，共 ' + factors.length + ' 项。', dimensions, factors, issues, warnings, direction: target, optimized: plan.chinese, optimizedSummary: summary, notes, highlights };
+    return { input: text, score, band, summary: '结构分按画面参数、动作节奏、台词声音、千川框架四组检查，共 ' + factors.length + ' 项。', dimensions, factors, issues, warnings, direction: target, optimized: SENS.scrub(plan.chinese), optimizedSummary: summary, notes: SENS.scrub(notes), highlights };
   }
 
   function paBuildResult(input, score, band, factors, dimensions, issues, warnings, direction) {
@@ -1431,7 +1882,7 @@ table.tbl td.nowrap, table.tbl th.nowrap { white-space: nowrap; }
     return {
       input: a.input, score: a.score, band: a.band, summary: a.summary, dimensions: a.dimensions, factors,
       issues: a.issues, warnings: a.warnings, direction: a.direction || undefined, directionLabel: a.direction ? DIR_LABEL[a.direction] : undefined,
-      optimized: a.optimized, optimizedSummary: a.optimizedSummary, notes: a.notes, highlights: a.highlights,
+      optimized: SENS.scrub(a.optimized), optimizedSummary: a.optimizedSummary, notes: SENS.scrub(a.notes), highlights: a.highlights,
       hitCount: a.factors.filter((f) => f.status === 'hit' || f.status === 'partial').length,
       judgedCount: a.factors.filter((f) => f.maxScore > 0).length,
       gaps, gapCount: gaps.length,
@@ -1450,7 +1901,7 @@ table.tbl td.nowrap, table.tbl th.nowrap { white-space: nowrap; }
       issues.push({ title: '前后要求冲突', text: '一边不设片头，一边又提到片头或 logo。', advice: '只保留「不设无关片头，第一帧直接出现商品或使用动作」。', status: 'miss' });
     }
     if (text.includes('小黄车') && text.includes('加微信')) {
-      issues.push({ title: '转化动作打架', text: '同时写小黄车和加微信，既有站内又有站外动作，也容易触发导流风险。', advice: '只留一个站内动作，删除加微信、私信、站外联系方式；平台内成交更可追踪。', status: 'miss' });
+      issues.push({ title: '转化动作打架', text: '同时写了站内购物动作和站外联系动作，容易触发联系与交易引导风险。', advice: '只留一个站内动作，删除站外联系方式；平台内成交更可追踪。', status: 'miss' });
     }
     if (text.includes('小黄车') && text.includes('直播间') && (text.includes('进直播间') || text.includes('点进直播间'))) {
       issues.push({ title: '转化动作打架', text: '一会儿让小黄车下单，一会儿让进直播间，两个入口同时出现。', advice: '按这条素材真正承接方式只留一个：小黄车或进直播间。', status: 'miss' });
@@ -1479,7 +1930,7 @@ table.tbl td.nowrap, table.tbl th.nowrap { white-space: nowrap; }
       issues.push({ title: '声音要求模糊', text: '一边说无口播或台词未识别，一边又提口播/台词；模型可能硬加人声或对口型。', advice: '明确二选一：「纯环境声/音乐，不生成人声」或「画外口播，逐句台词如下……」；没确认台词就留空，不让模型自行补。', status: 'partial' });
     }
     for (const warning of warnings) {
-      issues.push({ title: '风险表达需改写', text: warning, advice: '把绝对化、保证性、医疗或站外导流表达改成有条件的真实描述；本页优化稿会拦截风险子句，保留安全部分。规则是本地关键词启发式，不是平台审核结论。', status: 'miss' });
+      issues.push({ title: '风险表达需改写', text: warning, advice: '按风险类别改成有真实依据、带条件的描述；本页优化稿会拦截风险子句，保留安全部分。规则是本地关键词启发式，不是平台审核结论。', status: 'miss' });
     }
     const bgmHit = paFirstMatch(text, PA.musicCues);
     if (bgmHit && !text.includes('授权') && !text.includes('版权')) {
@@ -1902,43 +2353,41 @@ table.tbl td.nowrap, table.tbl th.nowrap { white-space: nowrap; }
   }
 
   function ceDetectRisks(text) {
-    const compact = String(text || '').replace(/ /g, '');
-    const numeric = '(?:[0-9]+|[一二三四五六七八九十百千万]+)';
-    const scarcity = '最后\\s*' + numeric + '\\s*[单件箱瓶盒个份套双]|仅剩\\s*' + numeric + '|只剩\\s*' + numeric + '|库存告急|卖完就没了|下架|明天就涨价|马上恢复原价|今天不买[^。！？]{0,12}(后悔|涨价|没了)';
-    const fakePrice = '史上最低|全网最低|全店最低|全网最便宜|骨折价|白菜价|亏本清仓|赔钱卖|原价\\s*' + numeric + '[^。！？]{0,15}(?:今天|现在|只要|仅需|到手)\\s*[¥￥]?\\s*' + numeric + '|原价\\s*[¥￥]?\\s*' + numeric + '\\s*[，,]?\\s*(?:今天|现在|只要|仅需|到手)\\s*[¥￥]?\\s*' + numeric;
-    const effectPromise = '绝对不磨|绝对不挤|绝对不累|一定不磨|一定不挤|穿上一定不累|绝不磨脚|绝不挤脚|保证不磨|保证不挤|显高\\s*' + numeric + '\\s*厘米|显瘦\\s*' + numeric + '\\s*斤|拉长\\s*' + numeric + '\\s*厘米|人人都|人人穿都|保证显|适合所有人|任何脚型都能穿|任何脚型都不挤';
-    const rules = [
-      ['最好|最佳|最强|最优|最便宜|最低价|顶级|天花板|无敌|绝对|100%|百分百|永远|永久|万能|包治', '绝对化或保证性承诺，无法证明；即使加「我觉得」也难消风险。', '改成个人体验和可验证事实，如「我穿两周更顺脚」「页面到手价 XX 元」。', '高危', '绝对化/保证承诺'],
-      ['排名第一|销量第一|全网第一|行业第一|第一名|第一品牌|第一选择|唯一|独家|国家级|世界级|国际级|驰名商标|免检', '「第一／唯一／国家级」等需真实资质和限定范围，普通带货口播很容易被判绝对化或误导。', '删掉排名与等级，换成可查的检测项目、工艺或使用感受；有资质也要标明范围和依据。', '高危', '绝对化/资质'],
-      ['治愈|根治|治好|治疗|药到病除|抗癌|降血压|降血糖|消炎|杀菌|抗菌|医用|矫正|修复|治脚痛|防崴脚|促进血液循环', '医疗、保健或功效宣称风险；普通鞋服／日用品不得宣称治病，抗菌等也需检测依据。', '普通商品删掉医疗功效，只描述真实材质、结构、使用感；有检测报告则严格按报告项目、范围和口径说。', '高危', '医疗功效'],
-      ['加微信|加V|加v|vx|VX|微信|QQ群|扣扣群|私信我|去我的主页店铺|站外|扫码|二维码', '疑似站外导流或私下交易，平台通常不允许在口播／画面引导用户离开站内。', '只引导站内小黄车、商品页或直播间；删掉微信、二维码和私信交易暗示。', '高危', '站外导流'],
-      ['点关注才能领|点关注才领|关注才能领|点亮小红心|点赞过万|评论区扣|评论区打|转发才能|分享才能领|不关注不给', '以优惠或资格换取关注、点赞、评论，属于诱导互动。', '改为无条件站内引导，如「点左下角小黄车，价格和库存以页面为准」。', '高危', '诱导互动'],
-      ['全网都在穿|全网都在用|明星同款|冠军推荐|医生推荐|专家推荐|权威推荐', '背书若没有授权或事实依据，容易构成虚假宣传。', '只用有授权的合作或能出示的真实评价；没有就不说「全网／明星／专家推荐」。', '高危', '无依据背书'],
-      [scarcity, '限时、限量、涨价表述只有在真实且可证明时才成立，否则属于虚假稀缺／催单。', '不口播库存倒计时；若活动真实，口播页面规则并留存截图，如「活动到今天 24 点，以页面为准」。', '中危', '虚假稀缺/催单'],
-      [fakePrice, '最低价、虚构原价、虚假比价或不实优惠，需要真实价格依据且按平台规则展示。', '只报当前真实页面到手价；划线价、原价和折扣按平台规则展示，不编同比价格。', '高危', '价格夸大/虚假优惠'],
-      ['无副作用|无风险|零风险|稳赚|稳赚不赔|包过|包治|纯天然|百分百有效|无效退款|假一赔十', '效果、收益或无条件保证类承诺，普通商品难以举证且易误导。', '删掉保证与收益承诺，只描述可核实的成分、材质、使用方法与个人体验。', '高危', '保证性承诺'],
-      [effectPromise, '效果数值或个人体验绝对化，脚型、搭配、使用场景不同，个体差异大。', '改成个人实测与同条件对比，并标注体验差异；不口播无实测依据的具体数值。', '中危', '效果数值承诺'],
-      ['千万别买|千万别入手|千万不要买', '正话反说是常见开头，不一定违规；只有后文无反转或没有真实理由，才容易被当作误导或夸张。', '保留反转就确保紧接着给出真实理由；不制造虚假冲突或恐吓。', '中危', '表达方式需核对']
-    ];
-    let result = [];
-    for (const [pattern, reason, advice, level, title] of rules) {
-      const regex = _rx(pattern, 'g'); if (!regex) continue;
-      const ms = _matchesAll(compact, regex);
-      const seen = new Set();
-      for (const m of ms.slice(0, 3)) {
-        const word = m[0];
-        if (!word || seen.has(word)) continue;
-        seen.add(word);
-        result.push({ word, reason: title + '：' + reason, advice, level });
-      }
+    // 文案诊断与生成拦截共用同一份本地词库；原文命中的风险词保留给用户对照，
+    // 但原因和建议只使用不含风险原词的类别说明，避免提醒本身污染生成稿。
+    const labels = {
+      '绝对化/保证承诺': ['无法证明的极限或保证性承诺，即使加「我觉得」也难消风险。', '改成个人体验和可验证事实，如「我穿了两周更顺脚」「页面到手价 XX 元」。'],
+      '医疗与功效': ['涉及医疗、保健或无依据的功效宣称；普通鞋服和日用品不得承诺治疗或矫正。', '普通商品只描述真实材质、结构、使用感；有检测报告则严格按报告项目、范围和口径说。'],
+      '无依据背书与虚假数据': ['背书、销量或评价数据没有依据，容易构成虚假宣传或数据不实。', '只用有授权、可举证的依据，并标明真实范围、出处与日期；没有就不说。'],
+      '站外导流': ['疑似引导离开站内或私下交易，平台通常不允许在口播和画面里这样做。', '只引导站内小黄车、商品页或直播间；去掉站外联系和私下交易暗示。'],
+      '站外引流话术': ['疑似引导离开站内或私下交易，平台通常不允许在口播和画面里这样做。', '只引导站内小黄车、商品页或直播间；去掉站外联系和私下交易暗示。'],
+      '诱导互动': ['以优惠、福利或资格换取关注、点赞、评论、分享，属于诱导互动。', '改为无条件站内引导，如「点左下角小黄车，价格和库存以页面为准」。'],
+      '价格夸大/虚假原价': ['最低价、虚构原价、虚假比价或不实优惠，需要真实价格依据且按平台规则展示。', '只报当前真实页面到手价；划线价、原价和折扣按平台规则展示，不编同比价格。'],
+      '价格比较与促销': ['最低价、虚构原价、虚假比价或不实优惠，需要真实价格依据且按平台规则展示。', '只报当前真实页面到手价；划线价、原价和折扣按平台规则展示，不编同比价格。'],
+      '虚假稀缺/催单': ['限时、限量、涨价表述只有在真实且可证明时才成立，否则属于虚假稀缺或催单。', '不口播库存倒计时；若活动真实，口播页面规则并留存截图，如「活动到今天 24 点，以页面为准」。'],
+      '保证性承诺': ['效果、收益或无条件保证类承诺，普通商品难以举证且易误导。', '删掉无条件保证与收益承诺，只描述可核实的材质、使用方法与个人体验。'],
+      '无条件保证/时效': ['效果、收益或无条件保证类承诺，普通商品难以举证且易误导。', '删掉无条件保证与收益承诺，只描述可核实的材质、使用方法与个人体验。'],
+      '效果数值承诺': ['效果数值或个人体验被绝对化，脚型、搭配、使用场景不同，个体差异大。', '改成个人实测与同条件对比，并标注体验差异；不口播无实测依据的具体数值。'],
+      '绝对化体验承诺': ['体验被说成所有人都一样，脚型、袜厚和路面不同，差异很大。', '按实物真实演示并标注个人感受；只做同条件对照，不替所有人打包票。'],
+      '体验与对比': ['体验被说成所有人都一样，脚型、袜厚和路面不同，差异很大。', '按实物真实演示并标注个人感受；只做同条件对比，不替所有人打包票。'],
+      '排名与资质': ['排名、等级和资质需真实依据与限定范围，普通带货容易误导。', '删掉排名与等级，换成可查的检测项目、工艺或使用感受；有资质也要标明范围。'],
+      '无依据数字或销量': ['销量、评价或复购数据没有依据，容易构成虚假宣传或数据不实。', '只用商品页或后台可查的真实数据，标明出处与日期；没有就不说。'],
+      '英文保证性承诺': ['英文保证、医疗或功效承诺，与中文规则同样需要拦截。', '改为可核对的材质、动作与个人体验；不用绝对保证。'],
+      '英文站外导流': ['英文站外联系或导流，与中文规则同样需要处理。', '只保留站内购物动作和真实商品页信息。'],
+      '英文诱导互动': ['英文互动换取优惠、限量催单或虚构原价，与中文规则同样需要处理。', '只保留无条件的站内购物动作和真实页面信息。'],
+      '英文绝对化承诺': ['英文绝对化或保证性承诺，无法证明。', '改为可核对的材质、动作与个人体验；不用绝对保证。']
+    };
+    const result = [];
+    const seen = new Set();
+    for (const hit of (SENS.riskList ? SENS.riskList(text) : [])) {
+      const key = String(hit.word || '').toLowerCase();
+      if (!key || seen.has(key)) continue;
+      seen.add(key);
+      const label = (SENS.labels && SENS.labels[hit.id]) || '其他风险表达';
+      const pair = labels[hit.group] || ['命中本地风险词库，需对照平台规则和实物核对。', '改成可核对的真实信息与个人体验；没有依据就不说。'];
+      result.push({ word: hit.word, reason: label + '：' + pair[0], advice: pair[1], level: hit.level || '高危' });
     }
-    const rank = (l) => l === '高危' ? 3 : (l === '中危' ? 2 : 1);
-    const deduped = [];
-    for (const item of result.slice().sort((a, b) => rank(b.level) - rank(a.level))) {
-      if (deduped.some((d) => d.word.includes(item.word) || item.word.includes(d.word))) continue;
-      deduped.push(item);
-    }
-    return deduped;
+    return result;
   }
   function ceDTO(a) {
     const inspection = crInspect(a.input);
@@ -2036,15 +2485,18 @@ table.tbl td.nowrap, table.tbl th.nowrap { white-space: nowrap; }
     return cleaned || null;
   }
   function crClosingSentence(text) {
-    const compact = String(text || '').replace(/ /g, '');
+    const sourceText = SENS.scrub(text);
+    const compact = String(sourceText || '').replace(/ /g, '');
     const wantsLive = compact.includes('直播间') || compact.includes('点我头像');
     const hasCart = compact.includes('小黄车') || compact.includes('购物车');
     const action = (wantsLive && !hasCart) ? '想了解的进直播间，具体价格、活动和库存以页面为准。' : '喜欢的话点左下角小黄车，尺码、价格和活动以页面为准。';
-    const price = crPreservedPrice(text);
+    const price = crPreservedPrice(sourceText);
     if (price) return '今天页面' + price + '，' + action;
     return action;
   }
   function crPlan(raw, target, fact, hookIndex) {
+    raw = SENS.scrub(raw);
+    fact = SENS.scrub(fact);
     const text = crTrim(raw);
     const inspection = crInspect(text);
     const source = inspection.matches[0] || null;
@@ -2088,7 +2540,8 @@ table.tbl td.nowrap, table.tbl th.nowrap { white-space: nowrap; }
       { title: '证据画面：跟着一起换', detail: guide.proof },
       { title: '收尾转化：保留真实信息', detail: '结尾只留一个站内动作和真实价格/活动。草稿采用：' + closing + ' 价格、渠道和活动必须和页面一致。' }
     ];
-    return { source: sourceDir, sourceLabel, sourceEvidence: evidence, target, targetIsSecondary, summary, replaceNote, keepNote, steps, hooks, draft, cautions: guide.cautions, seasonNote: crSeasonWarning(sourceDir, target, text), factPrompt: guide.factPrompt, hasFact: cleanFact != null };
+    // cautions 是固定的风险类别提醒；不能整句 scrub，否则会删掉提醒里的关键安全词。
+    return SENS.scrub({ source: sourceDir, sourceLabel, sourceEvidence: evidence, target, targetIsSecondary, summary, replaceNote, keepNote, steps, hooks, draft, seasonNote: crSeasonWarning(sourceDir, target, text), factPrompt: guide.factPrompt, hasFact: cleanFact != null, cautions: guide.cautions });
   }
   function crDTO(p, hookIndex, forOriginal) {
     return {
@@ -2238,16 +2691,19 @@ table.tbl td.nowrap, table.tbl th.nowrap { white-space: nowrap; }
       { title: '证据画面：跟着一起换', detail: guide.proof },
       { title: '收尾转化：保留真实信息', detail: '结尾只留一个站内动作和真实价格/活动。草稿采用：' + closing + ' 价格、渠道和活动必须和页面一致。' }
     ];
-    return { source: sourceDir, sourceLabel, sourceEvidence: evidence, target, targetIsSecondary, summary, replaceNote, keepNote, steps, hooks, draft, cautions: guide.cautions, seasonNote: crSeasonWarning(sourceDir, target, text), factPrompt: guide.factPrompt, hasFact: cleanFact != null };
+    const plan = { source: sourceDir, sourceLabel, sourceEvidence: evidence, target, targetIsSecondary, summary, replaceNote, keepNote, steps, hooks, draft, cautions: guide.cautions, seasonNote: crSeasonWarning(sourceDir, target, text), factPrompt: guide.factPrompt, hasFact: cleanFact != null };
+    // 字段级再洗一遍：模板自带的 '不磨脚' 等体验词也要去掉，避免把健康承诺换个位置带进成稿。
+    for (const key of ['sourceLabel', 'sourceEvidence', 'summary', 'replaceNote', 'keepNote', 'seasonNote', 'factPrompt', 'draft', 'hooks', 'cautions', 'steps']) if (plan[key] != null) plan[key] = SENS.scrub(plan[key]);
+    return plan;
   }
   function crDTO(p, hookIndex, forOriginal) {
-    return {
+    return SENS.scrub({
       sourceLabel: p.sourceLabel, ...(p.sourceEvidence ? { sourceEvidence: p.sourceEvidence } : {}), target: p.target, targetLabel: DIR_LABEL[p.target],
       targetIsSecondary: p.targetIsSecondary, summary: p.summary, replaceNote: p.replaceNote, keepNote: p.keepNote,
       steps: p.steps.map((s) => ({ title: s.title, detail: s.detail })), hooks: p.hooks, draft: p.draft,
       cautions: p.cautions, ...(p.seasonNote ? { seasonNote: p.seasonNote } : {}), factPrompt: p.factPrompt, hasFact: p.hasFact,
       hookIndex, title: forOriginal ? '卖点改稿（保留原主线，补强表达）' : '卖点换向改稿'
-    };
+    });
   }
   function crInspectDTO(raw) {
     const i = crInspect(raw);
@@ -2255,7 +2711,7 @@ table.tbl td.nowrap, table.tbl th.nowrap { white-space: nowrap; }
     return { matches, primary: matches[0] || null, sentences: crSentences(raw), preservedPrice: crPreservedPrice(raw) };
   }
 
-  return { poRiskNotes, poInferredDirection, poSourceDirection, poChecks, poGaps, poPlan, poClauseRiskNotes, poClauses, poSelectableFactDirection, poDirectionFactPrompt, PO_GUIDES, DIR_LABEL, PA, CE, ceAnalyze, ceDTO, ceDetectRisks, crInspect, crPlan, crDTO, crInspectDTO, paAudit, paOptimize, paDTO: paToDTO, paBuildResult, paToDTO };
+  return { poRiskNotes, poInferredDirection, poSourceDirection, poChecks, poGaps, poPlan, poClauseRiskNotes, poClauses, poSelectableFactDirection, poDirectionFactPrompt, PO_GUIDES, DIR_LABEL, PA, CE, ceAnalyze, ceDTO, ceDetectRisks, crInspect, crPlan, crDTO, crInspectDTO, paAudit, paOptimize, paDTO: paToDTO, paBuildResult, paToDTO, sensitive: SENS };
 });
 
 </script>
@@ -2350,27 +2806,28 @@ table.tbl td.nowrap, table.tbl th.nowrap { white-space: nowrap; }
   var clean = function (v) { return trimWS(v).replace(/^[。，,.;； ]+/, '').replace(/[。，,.;； ]+$/, ''); };
   var timeText = function (v) { var s = Number(v).toFixed(1); return s.slice(-2) === '.0' ? s.slice(0, -2) : s; };
   var linesClean = function (v) { return String(v == null ? '' : v).split('\n').map(function (x) { return x.trim(); }).filter(function (x) { return x.length > 0; }).join('\n'); };
+  var SENS = ENG.sensitive || { scrub: function (v) { return v; }, polish: function (v) { return v; } };
 
   // PromptDraft.chinese（Models.swift 213–246）
   function draftChinese(d) {
     d = d || {};
-    var subjectText = clean(d.subject) || '商品主体（请补充颜色与款式）';
-    var sceneText = clean(d.scene) || '简洁室内背景';
-    var actionText = clean(d.action) || '自然展示商品细节';
-    var styleText = clean(d.style) || '写实生活流短视频，真实手持质感';
-    var toneText = clean(d.tone) || '自然光，色彩真实';
-    var seasonText = clean(d.season) || '季节按原片确认';
-    var audioText = clean(d.audio), subtitleText = clean(d.subtitle);
+    var subjectText = clean(SENS.scrub(d.subject)) || '商品主体（请补充颜色与款式）';
+    var sceneText = clean(SENS.scrub(d.scene)) || '简洁室内背景';
+    var actionText = clean(SENS.scrub(d.action)) || '自然展示商品细节';
+    var styleText = clean(SENS.scrub(d.style)) || '写实生活流短视频，真实手持质感';
+    var toneText = clean(SENS.scrub(d.tone)) || '自然光，色彩真实';
+    var seasonText = clean(SENS.scrub(d.season)) || '季节按原片确认';
+    var audioText = clean(SENS.scrub(d.audio)), subtitleText = clean(SENS.scrub(d.subtitle));
     var sound = [audioText, subtitleText].filter(function (x) { return x.length > 0; }).join('，');
-    var dialogue = (d.dialogue || []).map(function (line) { return '[' + timeText(line.start) + '–' + timeText(line.end) + 's] ' + line.text; }).join('\n');
+    var dialogue = (d.dialogue || []).map(function (line) { return { time: '[' + timeText(line.start) + '–' + timeText(line.end) + 's] ', text: SENS.scrub(clean(line.text)) }; }).filter(function (line) { return line.text; }).map(function (line) { return line.time + line.text; }).join('\n');
     var spoken = dialogue || '未识别到明确台词；如原片有人声，请补入逐句台词。';
     var notes = d.shotNotes || {};
     var plan = Object.keys(notes).filter(function (k) { return /^-?\d+$/.test(k); }).sort(function (a, b) { return Number(a) - Number(b); })
-      .map(function (k) { return linesClean(notes[k]); }).filter(function (x) { return x.length > 0; }).join('\n');
+      .map(function (k) { return linesClean(SENS.scrub(notes[k])); }).filter(function (x) { return x.length > 0; }).join('\n');
     if (!plan) plan = timeText(0) + '–' + timeText(d.duration) + 's：' + actionText + '，镜头稳定跟随，动作自然连续。';
     var noun = subjectText.indexOf('鞋') >= 0 ? '鞋子' : (subjectText.indexOf('人物') >= 0 ? '人物' : '商品');
     var cuts = (Number(d.hardCutCount) || 0) === 0 ? '1 个连续长镜头' : ((Number(d.hardCutCount) || 0) + 1) + ' 个硬切镜';
-    return '【成片定位】\n' + clean(d.aspect) + '写实商品展示短视频，约 ' + Number(d.duration).toFixed(1) + ' 秒，' + cuts + '，整体' + toneText + '。按下面分镜保留原始镜头顺序与真实节奏。\n' +
+    var blocks = ['【成片定位】\n' + clean(d.aspect) + '写实商品展示短视频，约 ' + Number(d.duration).toFixed(1) + ' 秒，' + cuts + '，整体' + toneText + '。按下面分镜保留原始镜头顺序与真实节奏。',
       '【主体与服装】\n' + subjectText + '。人物仅展示商品所需的局部身体与手部，不增加无关人物、无关道具或品牌标识。\n' +
       '【场景与光线】\n以' + sceneText + '的环境为背景，' + toneText + '，季节线索：' + seasonText + '。背景层次干净，主体始终清晰，不让陈设抢走注意力。\n' +
       '【核心动作概要】\n' + actionText + '。\n' +
@@ -2378,17 +2835,19 @@ table.tbl td.nowrap, table.tbl th.nowrap { white-space: nowrap; }
       '【说话台词 / 口播脚本】\n' + spoken + '\n' +
       '【声音与说话】\n' + (sound || '自然收音，声音清楚') + '。台词按时间码逐句推进，中文普通话自然口播、吐字清晰，有情绪但不夸张，关键卖点略加重音；动作节拍与句子重音同步；画面不露正脸时用画外口播，不强行添加对口型正面镜头。\n' +
       '【画面连续性】\n保持' + noun + '外形、颜色、材质、服饰与手部特征前后一致；左右方向与动作走向保持连贯；动作真实，手指数量与关节正常，不出现穿模、闪烁、变形。\n' +
-      '【画质与限制】\n画质清晰，细节锐利，自然动态，不出现水印、无关字幕、无关 logo、乱码文字、额外肢体或突兀转场。未确认的手势、手部接触、颜色和材质必须按原片核对后再采用；说话台词来源：' + clean(d.transcriptSource) + '。';
+      '【画质与限制】\n画质清晰，细节锐利，自然动态，不出现水印、无关字幕、无关 logo、乱码文字、额外肢体或突兀转场。未确认的手势、手部接触、颜色和材质必须按原片核对后再采用；说话台词来源：' + clean(d.transcriptSource) + '。'];
+    return blocks.map(function (b) { return SENS.scrub(b); }).filter(function (b) { return String(b || '').length > 0; }).join('\n');
   }
   // PromptDraft.init(from:)（Models.swift 162–177）
   function draftFromPrompt(p, rewrittenLines) {
     var notes = {};
-    (p.shots || []).forEach(function (shot) { notes[String(shot.index)] = shot.action_detail; });
+    (p.shots || []).forEach(function (shot) { notes[String(shot.index)] = SENS.scrub(shot.action_detail); });
     return {
-      subject: p.subject, scene: p.scene, action: p.action, style: p.style, tone: p.tone, season: p.season,
-      audio: p.audio_desc, subtitle: p.subtitle, aspect: p.aspect, duration: p.duration,
+      subject: SENS.scrub(p.subject), scene: SENS.scrub(p.scene), action: SENS.scrub(p.action), style: SENS.scrub(p.style), tone: SENS.scrub(p.tone), season: SENS.scrub(p.season),
+      audio: SENS.scrub(p.audio_desc), subtitle: SENS.scrub(p.subtitle), aspect: SENS.scrub(p.aspect), duration: p.duration,
       cutCount: p.cut_count, hardCutCount: p.hard_cut_count, dialogueSource: p.dialogue_source,
-      dialogue: rewrittenLines || p.dialogue, shotNotes: notes,
+      dialogue: (rewrittenLines || p.dialogue || []).map(function (line) { return Object.assign({}, line, { text: SENS.scrub(line.text) }); }).filter(function (line) { return String(line.text || '').trim(); }),
+      shotNotes: notes,
       transcriptSource: rewrittenLines == null ? '原声语音转写' : '来自改稿页当前整稿'
     };
   }
@@ -2476,9 +2935,9 @@ table.tbl td.nowrap, table.tbl th.nowrap { white-space: nowrap; }
   function checkDTO(c) { return { key: c.frame, label: FRAME_LABEL[c.frame], status: c.status, statusLabel: ENG.PA ? (ENG.STATUS_LABEL ? ENG.STATUS_LABEL[c.status] : ({ hit: '命中', partial: '部分', miss: '未命中', unclear: '待确认' })[c.status]) : ({ hit: '命中', partial: '部分', miss: '未命中', unclear: '待确认' })[c.status], detail: c.detail }; }
   function planDTO(p, input) {
     var dto = {
-      targetSeconds: p.targetSeconds, chinese: p.chinese, summary: p.summary,
-      directionNote: p.directionNote, replaceNote: p.replaceNote, keepNote: p.keepNote, caution: p.caution,
-      warnings: p.warnings, sourceHadDialogue: p.sourceHadDialogue, blockedDialogueCount: p.blockedDialogueCount, removedRiskLines: p.removedRiskLines,
+      targetSeconds: p.targetSeconds, chinese: SENS.scrub(p.chinese), summary: SENS.scrub(p.summary),
+      directionNote: SENS.scrub(p.directionNote), replaceNote: SENS.scrub(p.replaceNote), keepNote: SENS.scrub(p.keepNote), caution: SENS.scrub(p.caution),
+      warnings: SENS.scrub(p.warnings), sourceHadDialogue: p.sourceHadDialogue, blockedDialogueCount: p.blockedDialogueCount, removedRiskLines: p.removedRiskLines,
       checks: ENG.poChecks(input.currentChinese).map(checkDTO), gaps: ENG.poGaps(input).map(checkDTO),
       factPrompt: ENG.poDirectionFactPrompt(p.direction) || '真实材质、结构或工艺；没确认就留空',
       shotsIncluded: (input.shots || []).length, dialogueRetained: (input.dialogue || []).length
@@ -2486,7 +2945,7 @@ table.tbl td.nowrap, table.tbl th.nowrap { white-space: nowrap; }
     if (p.originalDirection) { dto.originalDirection = p.originalDirection; dto.originalDirectionLabel = ENG.DIR_LABEL[p.originalDirection]; }
     if (p.direction) { dto.direction = p.direction; dto.directionLabel = ENG.DIR_LABEL[p.direction]; }
     if (p.price != null) dto.price = p.price;
-    if (p.fact != null) dto.fact = p.fact;
+    if (p.fact != null) dto.fact = SENS.scrub(p.fact);
     return dto;
   }
   function diagnoseDTO(input) {
@@ -2514,12 +2973,14 @@ window.QC_DATA = {"bootstrap":{"platform":"web","reviewItems":[{"name":"口播/�
 (function () {
   'use strict';
   var E = window.QCEngine, O = window.QCOperator, S = window.QCStaticCore, D = window.QC_DATA || {};
+  var SENS = window.QCSensitive || { scrub: function (v) { return v; }, riskList: function () { return []; } };
   var boot = D.bootstrap || {};
   var sampleResponse = D.sample || {};
   var sampleReport = sampleResponse.report || null;
   var rewriteRef = D.rewriteSample || {};
   function httpError(status, message) { var e = new Error(message); e.status = status; return e; }
   function clone(v) { return v == null ? v : JSON.parse(JSON.stringify(v)); }
+  function safeText(v) { return SENS.scrub(v); }
   function inputText(body) { return body && body.input != null ? String(body.input) : ''; }
   function versionsLoad() { try { var raw = localStorage.getItem('qc_static_versions'); var list = raw ? JSON.parse(raw) : []; return Array.isArray(list) ? list : []; } catch (e) { return []; } }
   function versionsSave(list) { try { localStorage.setItem('qc_static_versions', JSON.stringify(list || [])); } catch (e) {} }
@@ -2544,7 +3005,7 @@ window.QC_DATA = {"bootstrap":{"platform":"web","reviewItems":[{"name":"口播/�
     var draft = S.draftFromPrompt(sampleReport.prompt, rewritten);
     draft.transcriptSource = rewritten == null ? '原声语音转写' : '来自改稿页当前整稿';
     draft.chinese = S.draftChinese(draft);
-    return { plan: ref.plan, draft: draft, promptZh: draft.chinese, usedWholeScript: manual, manualWholeScript: manual, reportDir: '', isSample: true };
+    return safeText({ plan: ref.plan, draft: draft, promptZh: draft.chinese, usedWholeScript: manual, manualWholeScript: manual, reportDir: '', isSample: true });
   }
   // 与 Mac 版一致：从内置示例报告的原稿起步，再叠加请求里的 draft / promptZh 编辑。
   function optimizerRequest(body) {
@@ -2553,6 +3014,21 @@ window.QC_DATA = {"bootstrap":{"platform":"web","reviewItems":[{"name":"口播/�
     var seed = b.useSample ? { draft: S.draftFromPrompt(sampleReport.prompt, null), promptZh: rewriteRef.promptZh || (sampleReport.prompt && sampleReport.prompt.prompt_zh) || '' } : null;
     return S.optimizerInput(b, seed);
   }
+  // 统一词库只提供风险类别提醒，不把命中原词回显到生成稿警告里。
+  function safeWarnings(list) {
+    var out = [];
+    (list || []).forEach(function (w) {
+      if (typeof w !== 'string' || !w.trim()) return;
+      var cleaned = SENS.scrub(w).trim();
+      if (cleaned) out.push(cleaned);
+    });
+    if (SENS.riskList) {
+      var groups = [];
+      (list || []).forEach(function (w) { (SENS.riskList(String(w || '')) || []).forEach(function (hit) { if (groups.indexOf(hit.group) < 0) groups.push(hit.group); }); });
+      if (groups.length) out.push('统一敏感词库命中：' + groups.join('、') + '；已从新稿拦截，只保留可核对的信息。');
+    }
+    return out.filter(function (w, i) { return out.indexOf(w) === i; });
+  }
   function api(path, options) {
     options = options || {}; var body = options.body; var method = options.method || 'GET';
     return new Promise(function (resolve, reject) {
@@ -2560,7 +3036,22 @@ window.QC_DATA = {"bootstrap":{"platform":"web","reviewItems":[{"name":"口播/�
         var url = String(path || ''); var q = ''; var qi = url.indexOf('?'); if (qi >= 0) { q = url.slice(qi + 1); url = url.slice(0, qi); }
         var params = {}; q.split('&').forEach(function (kv) { if (!kv) return; var p = kv.split('='); try { params[decodeURIComponent(p[0])] = decodeURIComponent((p[1] || '').replace(/\+/g, ' ')); } catch (e) {} });
         // ---- 基础数据 ----
-        if (url === '/api/bootstrap') return resolve(clone(boot));
+        if (url === '/api/bootstrap') {
+            var bootstrapData = clone(boot);
+            if (SENS.library) {
+              // 旧内置词条 + 统一敏感词库：按词条去重；分组同步，避免界面筛选漏掉新增类别。
+              var seenTerms = {};
+              var allTerms = (Array.isArray(bootstrapData.terms) ? bootstrapData.terms : []).concat(SENS.library).filter(function (t) {
+                if (!t || !t.bad || seenTerms[t.bad]) return false;
+                seenTerms[t.bad] = true; return true;
+              });
+              bootstrapData.terms = allTerms;
+              var groups = ['全部'];
+              allTerms.forEach(function (t) { if (t.group && groups.indexOf(t.group) < 0) groups.push(t.group); });
+              bootstrapData.termGroups = groups;
+            }
+            return resolve(bootstrapData);
+        }
         if (url === '/api/report') {
           if (params.sample === '1') return resolve(clone(sampleResponse));
           return resolve({ report: null, hasReal: false, reportDir: '' });
